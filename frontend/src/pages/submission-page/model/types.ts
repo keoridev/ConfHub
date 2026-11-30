@@ -28,6 +28,14 @@ export const submissionSchema = z.object({
     .transform((v) => v.replace(/\s*\n\s*/g, " ").trim()),
   sectionId: z.string().min(1, "Выберите секцию"),
   format: z.enum(["offline", "online"]),
+  meetingUrl: z
+    .string()
+    .optional()
+    .or(z.literal(""))
+    .refine(
+      (val) => !val || val.trim() === "" || /^https?:\/\/.+/.test(val.trim()),
+      { message: "Ссылка должна начинаться с http:// или https://" }
+    ),
   speakerName: z.string().optional().or(z.literal("")),
   university: z.string().optional().or(z.literal("")),
   gradeOrGroup: z.string().optional().or(z.literal("")),

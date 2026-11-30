@@ -328,6 +328,31 @@ export function SubmissionForm({
                 </div>
               </button>
             </div>
+
+            {formatValue === "online" && (
+              <div className="pt-2 border-t border-sky-200/80 space-y-2 animate-in fade-in">
+                <label className="text-xs font-bold text-sky-950 block">
+                  Ссылка на онлайн-подключение (Zoom / Google Meet) — необязательно
+                </label>
+                <div className="relative group">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-sky-600/60">
+                    <Video className="size-4" />
+                  </div>
+                  <input
+                    {...register("meetingUrl")}
+                    type="url"
+                    placeholder="https://meet.google.com/... или https://us02web.zoom.us/j/..."
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border-2 border-sky-200 hover:border-sky-300 text-xs sm:text-sm text-[#1a4d3e] placeholder:text-slate-400 focus:outline-none focus:border-sky-600 focus:ring-4 focus:ring-sky-500/10 transition-all font-medium"
+                  />
+                </div>
+                {errors.meetingUrl && (
+                  <p className="text-xs text-danger font-medium">{errors.meetingUrl.message}</p>
+                )}
+                <p className="text-[11px] text-sky-900/75 leading-relaxed">
+                  Если ссылку на Zoom/Meet выдаст оргкомитет — оставьте это поле пустым, на странице вашего доклада автоматически появится общая ссылка выбранной секции.
+                </p>
+              </div>
+            )}
           </div>
 
           {errors.sectionId && (
