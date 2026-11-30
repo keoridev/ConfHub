@@ -172,6 +172,7 @@ type Section struct {
 	Title        string             `json:"title"`
 	SortOrder    int                `json:"sortOrder"`
 	Supervisor   *string            `json:"supervisor,omitempty"`
+	MeetingURL   *string            `json:"meetingUrl,omitempty"`
 	PrintCover   *SectionPrintCover `json:"printCover,omitempty"`
 }
 
@@ -291,6 +292,8 @@ type Talk struct {
 	StartTime     *time.Time `json:"startTime,omitempty"`
 	EndTime       *time.Time `json:"endTime,omitempty"`
 	IsKeynote     bool       `json:"isKeynote"` // key talk of its section: longer slot, goes first
+	Format        string     `json:"format"`    // offline or online
+	MeetingURL    *string    `json:"meetingUrl,omitempty"`
 	AIAttempts    int        `json:"aiAttempts"`
 	CreatedAt     time.Time  `json:"createdAt"`
 	UpdatedAt     time.Time  `json:"updatedAt"`
@@ -323,11 +326,17 @@ type TalkPublic struct {
 	StartTime    *time.Time `json:"startTime,omitempty"`
 	EndTime      *time.Time `json:"endTime,omitempty"`
 	IsKeynote    bool       `json:"isKeynote"`
+	Format       string     `json:"format"`
+	MeetingURL   *string    `json:"meetingUrl,omitempty"`
 	CreatedAt    time.Time  `json:"createdAt"`
 }
 
 // ToPublic strips internal fields.
 func (t *Talk) ToPublic() TalkPublic {
+	format := t.Format
+	if format == "" {
+		format = "offline"
+	}
 	return TalkPublic{
 		ID:           t.ID,
 		ConferenceID: t.ConferenceID,
@@ -347,6 +356,8 @@ func (t *Talk) ToPublic() TalkPublic {
 		StartTime:    t.StartTime,
 		EndTime:      t.EndTime,
 		IsKeynote:    t.IsKeynote,
+		Format:       format,
+		MeetingURL:   t.MeetingURL,
 		CreatedAt:    t.CreatedAt,
 	}
 }

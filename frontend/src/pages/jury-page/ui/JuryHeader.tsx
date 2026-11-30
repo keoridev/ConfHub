@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Scale,
   LogOut,
@@ -7,6 +8,9 @@ import {
   AlertTriangle,
   X,
   Search,
+  HelpCircle,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import type { User, Section } from "~entities/talk/model/types";
 import { JurySectionFilter } from "./JurySectionFilter";
@@ -40,6 +44,8 @@ export function JuryHeader({
   sectionCounts,
   filteredCount,
 }: JuryHeaderProps) {
+  const [showGuide, setShowGuide] = useState(true);
+
   return (
     <>
       {/* Top Banner */}
@@ -99,6 +105,80 @@ export function JuryHeader({
           )}
         </div>
       </div>
+
+      {/* Step-by-step plain-language Jury Guide */}
+      {user && (user.role === "jury" || user.role === "admin") && (
+        <div className="bg-amber-50/90 border-2 border-amber-300 rounded-3xl p-4 sm:p-5 shadow-xs space-y-3">
+          <button
+            type="button"
+            onClick={() => setShowGuide((v) => !v)}
+            className="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
+          >
+            <div className="flex items-center gap-2.5">
+              <div className="size-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+                <HelpCircle className="size-5" />
+              </div>
+              <div>
+                <h2 className="text-sm sm:text-base font-black text-amber-950">
+                  Памятка для жюри: что и как делать (пошагово)
+                </h2>
+                <p className="text-[11px] sm:text-xs text-amber-900/80">
+                  Прочитайте 4 шага перед проверкой заявок, чтобы не допустить ошибок в расписании
+                </p>
+              </div>
+            </div>
+            <span className="p-1.5 rounded-lg bg-amber-200/70 text-amber-950 shrink-0">
+              {showGuide ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+            </span>
+          </button>
+
+          {showGuide && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+              <div className="p-3.5 rounded-2xl bg-white border border-amber-200 space-y-1">
+                <span className="inline-block px-2 py-0.5 rounded-md bg-[#1a4d3e] text-white text-[10px] font-black uppercase">
+                  Шаг 1
+                </span>
+                <p className="text-xs font-extrabold text-[#1a4d3e]">Выберите свою секцию</p>
+                <p className="text-[11px] text-slate-600 leading-relaxed">
+                  Ниже в фильтре нажмите на название <strong>вашей секции</strong>, чтобы видеть только свои доклады и не трогать чужие.
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-white border border-amber-200 space-y-1">
+                <span className="inline-block px-2 py-0.5 rounded-md bg-[#1a4d3e] text-white text-[10px] font-black uppercase">
+                  Шаг 2
+                </span>
+                <p className="text-xs font-extrabold text-[#1a4d3e]">Проверьте работу и файл</p>
+                <p className="text-[11px] text-slate-600 leading-relaxed">
+                  Откройте карточку доклада: прочитайте аннотацию, <strong>скачайте файл работы</strong> и проверьте отчёт AI. Обратите внимание на бейдж <strong>«Онлайн»</strong>.
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-white border border-amber-200 space-y-1">
+                <span className="inline-block px-2 py-0.5 rounded-md bg-emerald-700 text-white text-[10px] font-black uppercase">
+                  Шаг 3
+                </span>
+                <p className="text-xs font-extrabold text-[#1a4d3e]">Примите решение</p>
+                <p className="text-[11px] text-slate-600 leading-relaxed">
+                  🟢 <strong>Одобрить</strong> — выберите аудиторию, день и свободное время.<br />
+                  🟡 <strong>На доработку</strong> — напишите студенту, что исправить.<br />
+                  🔴 <strong>Отклонить</strong> — укажите причину отказа.
+                </p>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-white border border-amber-200 space-y-1">
+                <span className="inline-block px-2 py-0.5 rounded-md bg-amber-600 text-white text-[10px] font-black uppercase">
+                  Важно
+                </span>
+                <p className="text-xs font-extrabold text-[#1a4d3e]">Ключевые и порядок</p>
+                <p className="text-[11px] text-slate-600 leading-relaxed">
+                  ⭐ <strong>Ключевой доклад (15 мин)</strong> — максимум 1 на секцию, он выступает первым. Обычный доклад — 10 мин. Одобренные сразу попадают в программу.
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Tabs and Filters */}
       {user && (user.role === "jury" || user.role === "admin") && (

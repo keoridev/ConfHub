@@ -93,6 +93,11 @@ export function JuryApproveModal({
         </div>
 
         <form onSubmit={onConfirm} className="space-y-4 sm:space-y-5">
+          {/* Plain-language instruction for jury */}
+          <div className="p-3 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-[11px] sm:text-xs text-emerald-950 leading-relaxed">
+            <strong>Что сделать:</strong> 1) выберите <strong>аудиторию</strong> вашей секции, 2) выберите <strong>день</strong>, 3) нажмите на <strong>любое свободное время</strong> ниже. После нажатия «Утвердить» доклад сразу появится в расписании.
+          </div>
+
           {/* Keynote designation toggle */}
           <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">

@@ -34,6 +34,7 @@ export interface Section {
   sortOrder: number;
   color?: string;
   supervisor?: string;
+  meetingUrl?: string;
   talksCount?: number;
   roomsCount?: number;
   rooms?: SectionRoomInfo[];
@@ -112,6 +113,8 @@ export interface Talk {
   startTime?: string;
   endTime?: string;
   isKeynote?: boolean;
+  format?: 'offline' | 'online';
+  meetingUrl?: string;
   createdAt: string;
   updatedAt: string;
   aiAttempts: number;

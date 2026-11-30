@@ -18,6 +18,8 @@ import {
   FileText,
   Clock,
   Search,
+  Video,
+  MapPin,
 } from "lucide-react";
 import { Card, Button } from "@heroui/react";
 import type { Section } from "~entities/talk/model/types";
@@ -61,6 +63,7 @@ export function SubmissionForm({
   const { settings: { talkMinutes: talkMin, keynoteMinutes: keynoteMin } } = useScheduleSettingsQuery();
   const [sectionSearch, setSectionSearch] = useState("");
   const sectionId = watch("sectionId");
+  const formatValue = watch("format") || "offline";
   const titleValue = watch("title") || "";
   const speakerNameValue = watch("speakerName") || "";
   const universityValue = watch("university") || "";
@@ -278,6 +281,54 @@ export function SubmissionForm({
               </div>
             );
           })()}
+
+          {/* Format selector: Offline vs Online */}
+          <div className="mt-4 p-3.5 rounded-2xl bg-[#f5f3ed]/60 border border-[#1a4d3e]/15 space-y-2">
+            <label className="text-xs sm:text-sm font-bold text-[#1a4d3e] block">
+              Формат выступления
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setValue("format", "offline", { shouldValidate: true })}
+                className={`p-3 rounded-xl border-2 text-left flex items-center gap-3 transition-all cursor-pointer ${
+                  formatValue === "offline"
+                    ? "bg-white border-[#1a4d3e] shadow-xs ring-2 ring-[#1a4d3e]/10"
+                    : "bg-white/60 border-[#1a4d3e]/15 hover:border-[#1a4d3e]/35"
+                }`}
+              >
+                <div className={`size-9 rounded-lg flex items-center justify-center shrink-0 ${
+                  formatValue === "offline" ? "bg-[#1a4d3e] text-white" : "bg-[#1a4d3e]/10 text-[#1a4d3e]"
+                }`}>
+                  <MapPin className="size-4" />
+                </div>
+                <div>
+                  <div className="text-xs sm:text-sm font-extrabold text-[#1a4d3e]">Очно (в аудитории)</div>
+                  <div className="text-[11px] text-muted-foreground">Личное выступление в кампусе МУИТ</div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setValue("format", "online", { shouldValidate: true })}
+                className={`p-3 rounded-xl border-2 text-left flex items-center gap-3 transition-all cursor-pointer ${
+                  formatValue === "online"
+                    ? "bg-white border-sky-600 shadow-xs ring-2 ring-sky-500/15"
+                    : "bg-white/60 border-[#1a4d3e]/15 hover:border-sky-500/40"
+                }`}
+              >
+                <div className={`size-9 rounded-lg flex items-center justify-center shrink-0 ${
+                  formatValue === "online" ? "bg-sky-600 text-white" : "bg-sky-100 text-sky-700"
+                }`}>
+                  <Video className="size-4" />
+                </div>
+                <div>
+                  <div className="text-xs sm:text-sm font-extrabold text-[#1a4d3e]">Онлайн (видеосвязь)</div>
+                  <div className="text-[11px] text-muted-foreground">Подключение через Zoom / Google Meet</div>
+                </div>
+              </button>
+            </div>
+          </div>
 
           {errors.sectionId && (
             <p className="text-xs text-danger mt-1.5 font-medium">

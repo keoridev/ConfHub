@@ -427,7 +427,7 @@ export function PrintProgramModal({
                 <td style="${tdBorderCss} padding: ${cellPad};">
                   ${keynoteBadge}
                   <div style="font-size: ${baseFont}; font-weight: bold; color: #000; line-height: 1.25;">
-                    ${talk.title}
+                    ${talk.title}${talk.format === "online" ? ` <span style="font-size: ${smallFont}; font-weight: 800; color: ${isMono ? "#000" : "#0369a1"};">[Онлайн]</span>` : ""}
                   </div>
                   <div style="font-size: ${smallFont}; color: #222; margin-top: 2px;">
                     Докладчик: <strong>${talk.speakerName}</strong>
@@ -529,7 +529,7 @@ export function PrintProgramModal({
             return `
               <div class="talk-entry" style="margin-bottom: 12px; page-break-inside: avoid; break-inside: avoid; line-height: 1.35; ${borderStyle === "minimal" ? "border-bottom: 1px dashed #ccc; padding-bottom: 8px;" : ""}">
                 <div style="font-size: ${baseFont}; font-weight: 800; color: #000;">
-                  ${idx + 1}. ${talk.title} ${keynoteBadge}
+                  ${idx + 1}. ${talk.title}${talk.format === "online" ? ` <span style="font-size: ${smallFont}; font-weight: 800; color: ${isMono ? "#000" : "#0369a1"};">[Онлайн]</span>` : ""} ${keynoteBadge}
                 </div>
                 <div style="font-size: ${smallFont}; color: #222; margin-top: 2px;">
                   ${showTime ? `<span style="font-family: monospace; font-weight: bold; margin-right: 6px;">[${timeStr}, ${durationMin} мин]</span>` : ""}
@@ -1767,6 +1767,11 @@ export function PrintProgramModal({
                                   <strong className="text-black font-extrabold">
                                     {talk.title}
                                   </strong>
+                                  {talk.format === "online" && (
+                                    <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-sky-100 text-sky-900 border border-sky-300">
+                                      Онлайн
+                                    </span>
+                                  )}
                                   {showKeynoteBadge && talk.isKeynote && (
                                     <span
                                       className={`ml-2 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${

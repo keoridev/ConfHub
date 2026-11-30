@@ -120,6 +120,7 @@ export function SubmissionPage() {
       supervisor: "",
       title: "",
       sectionId: "",
+      format: "offline",
       abstract: "",
     },
   });
@@ -281,6 +282,7 @@ export function SubmissionPage() {
 
       const data = await createTalk.mutateAsync({
         sectionId: Number(values.sectionId),
+        format: values.format,
         title: values.title,
         speakerName: values.speakerName?.trim() || user?.fullName || "",
         university: values.university?.trim() || "",
@@ -311,6 +313,7 @@ export function SubmissionPage() {
     if (talk) {
       setValue("title", talk.title);
       if (talk.sectionId) setValue("sectionId", String(talk.sectionId));
+      setValue("format", talk.format === "online" ? "online" : "offline");
       if (talk.speakerName) setValue("speakerName", talk.speakerName);
       if (talk.university) setValue("university", talk.university);
       if (talk.gradeOrGroup) setValue("gradeOrGroup", talk.gradeOrGroup);
@@ -461,6 +464,7 @@ export function SubmissionPage() {
     reset({
       title: "",
       sectionId: "",
+      format: "offline",
       university: "",
       gradeOrGroup: user?.groupName || user?.position || "",
       authorEmail: "",

@@ -1,4 +1,4 @@
-import { Pencil, Trash2, UserCheck } from "lucide-react";
+import { Pencil, Trash2, UserCheck, Video } from "lucide-react";
 import type { Section } from "~entities/talk/model/types";
 import { ROOM_COLORS } from "../../model/constants";
 import { formatTalkWord } from "../../lib/formatters";
@@ -37,6 +37,19 @@ export function SectionCard({
             <div className="flex items-center gap-1.5 mt-1 text-xs text-[#1a4d3e]/90 font-medium">
               <UserCheck className="size-3.5 text-[#d4a84b] shrink-0" />
               <span>Ответственный: <strong className="font-semibold text-[#1a4d3e]">{section.supervisor}</strong></span>
+            </div>
+          )}
+          {section.meetingUrl && (
+            <div className="flex items-center gap-1.5 mt-1 text-xs text-sky-700 font-medium">
+              <Video className="size-3.5 shrink-0" />
+              <a
+                href={section.meetingUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline truncate max-w-[340px]"
+              >
+                {section.meetingUrl}
+              </a>
             </div>
           )}
           <div className="admin-crud-card-meta flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs">

@@ -20,6 +20,7 @@ export function useAdminSections(sections: Section[], refetchSections: () => Pro
       title: "",
       sortOrder: String(sections.length + 1),
       supervisor: "",
+      meetingUrl: "",
     });
 
   const openSecEdit = (s: Section) =>
@@ -30,6 +31,7 @@ export function useAdminSections(sections: Section[], refetchSections: () => Pro
       title: s.title,
       sortOrder: String(s.sortOrder),
       supervisor: s.supervisor || "",
+      meetingUrl: s.meetingUrl || "",
     });
 
   const closeSecForm = () => setSecForm((f) => ({ ...f, open: false }));
@@ -46,6 +48,7 @@ export function useAdminSections(sections: Section[], refetchSections: () => Pro
         title: secForm.title.trim(),
         sortOrder: Number(secForm.sortOrder) || 1,
         supervisor: secForm.supervisor?.trim() || undefined,
+        meetingUrl: secForm.meetingUrl?.trim() || "",
       };
       if (secForm.mode === "create") {
         await apiClient.post("/admin/sections", {

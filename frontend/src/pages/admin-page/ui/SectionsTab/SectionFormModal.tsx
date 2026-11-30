@@ -54,6 +54,18 @@ export function SectionFormModal({
             </span>
           </div>
           <div className="admin-field">
+            <label className="admin-label">Ссылка на онлайн-трансляцию (Zoom / Google Meet / Jitsi)</label>
+            <input
+              className="admin-input"
+              placeholder="https://meet.google.com/... или https://us02web.zoom.us/j/..."
+              value={form.meetingUrl || ""}
+              onChange={(e) => onChange((f) => ({ ...f, meetingUrl: e.target.value }))}
+            />
+            <span className="text-[11px] text-muted-foreground mt-0.5 block">
+              Единая ссылка для онлайн-докладчиков и зрителей этой секции
+            </span>
+          </div>
+          <div className="admin-field">
             <label className="admin-label">Порядок сортировки</label>
             <input
               className="admin-input admin-input-sm"

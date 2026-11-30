@@ -1,4 +1,4 @@
-import { Clock, MapPin, Star } from "lucide-react";
+import { Clock, MapPin, Star, Video } from "lucide-react";
 import { Card, Chip } from "@heroui/react";
 import { Link } from "react-router-dom";
 import { pathKeys } from "~shared/lib";
@@ -55,6 +55,12 @@ export function ScheduleCard({
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs">
                   <Star className="size-2.5 fill-amber-500 text-amber-500" />
                   <span>КЛЮЧЕВОЙ ДОКЛАД СЕКЦИИ (15 МИН)</span>
+                </span>
+              )}
+              {talk.format === "online" && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-100 text-sky-800 border border-sky-300 shadow-2xs">
+                  <Video className="size-2.5" />
+                  <span>ОНЛАЙН</span>
                 </span>
               )}
               {talk.section?.title && (
@@ -145,6 +151,12 @@ export function ScheduleCard({
               >
                 <div className="flex items-center gap-1"><MapPin className="size-3.5" /> Зал {talk.room.name}</div>
               </Chip>
+            )}
+            {talk.format === "online" && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-sky-100 text-sky-800 border border-sky-300">
+                <Video className="size-3.5" />
+                <span>Онлайн</span>
+              </span>
             )}
           </div>
 

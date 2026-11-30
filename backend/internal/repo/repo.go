@@ -301,14 +301,14 @@ func (db *DB) DeleteConference(ctx context.Context, id int64) error {
 
 func (db *DB) CreateSection(ctx context.Context, s *models.Section) error {
 	return db.Pool.QueryRow(ctx,
-		`INSERT INTO sections (conference_id, title, sort_order, supervisor) VALUES ($1, $2, $3, $4) RETURNING id`,
-		s.ConferenceID, s.Title, s.SortOrder, s.Supervisor,
+		`INSERT INTO sections (conference_id, title, sort_order, supervisor, meeting_url) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+		s.ConferenceID, s.Title, s.SortOrder, s.Supervisor, s.MeetingURL,
 	).Scan(&s.ID)
 }
 
 func (db *DB) ListSections(ctx context.Context, conferenceID int64) ([]models.Section, error) {
 	rows, err := db.Pool.Query(ctx,
-		`SELECT id, conference_id, title, sort_order, supervisor, print_cover FROM sections WHERE conference_id = $1 ORDER BY sort_order, id`,
+		`SELECT id, conference_id, title, sort_order, supervisor, meeting_url, print_cover FROM sections WHERE conference_id = $1 ORDER BY sort_order, id`,
 		conferenceID)
 	if err != nil {
 		return nil, err
@@ -317,7 +317,7 @@ func (db *DB) ListSections(ctx context.Context, conferenceID int64) ([]models.Se
 	var list []models.Section
 	for rows.Next() {
 		var s models.Section
-		if err := rows.Scan(&s.ID, &s.ConferenceID, &s.Title, &s.SortOrder, &s.Supervisor, &s.PrintCover); err != nil {
+		if err := rows.Scan(&s.ID, &s.ConferenceID, &s.Title, &s.SortOrder, &s.Supervisor, &s.MeetingURL, &s.PrintCover); err != nil {
 			return nil, err
 		}
 		list = append(list, s)
@@ -328,8 +328,8 @@ func (db *DB) ListSections(ctx context.Context, conferenceID int64) ([]models.Se
 func (db *DB) GetSection(ctx context.Context, id int64) (*models.Section, error) {
 	s := &models.Section{}
 	err := db.Pool.QueryRow(ctx,
-		`SELECT id, conference_id, title, sort_order, supervisor, print_cover FROM sections WHERE id = $1`, id,
-	).Scan(&s.ID, &s.ConferenceID, &s.Title, &s.SortOrder, &s.Supervisor, &s.PrintCover)
+		`SELECT id, conference_id, title, sort_order, supervisor, meeting_url, print_cover FROM sections WHERE id = $1`, id,
+	).Scan(&s.ID, &s.ConferenceID, &s.Title, &s.SortOrder, &s.Supervisor, &s.MeetingURL, &s.PrintCover)
 	if err == pgx.ErrNoRows {
 		return nil, nil
 	}
@@ -338,7 +338,7 @@ func (db *DB) GetSection(ctx context.Context, id int64) (*models.Section, error)
 
 func (db *DB) UpdateSection(ctx context.Context, s *models.Section) error {
 	_, err := db.Pool.Exec(ctx,
-		`UPDATE sections SET title=$2, sort_order=$3, supervisor=$4 WHERE id=$1`, s.ID, s.Title, s.SortOrder, s.Supervisor)
+		`UPDATE sections SET title=$2, sort_order=$3, supervisor=$4, meeting_url=$5 WHERE id=$1`, s.ID, s.Title, s.SortOrder, s.Supervisor, s.MeetingURL)
 	return err
 }
 
@@ -432,13 +432,16 @@ func (db *DB) CreateTalk(ctx context.Context, t *models.Talk) error {
 	if t.Keywords == nil {
 		t.Keywords = []string{}
 	}
+	if t.Format == "" {
+		t.Format = "offline"
+	}
 	return db.Pool.QueryRow(ctx,
-		`INSERT INTO talks (conference_id, section_id, author_id, title, speaker_name, grade_or_group, supervisor, abstract, tags, co_authors, keywords, author_email, university, status, jury_comment, room_id, start_time, end_time)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+		`INSERT INTO talks (conference_id, section_id, author_id, title, speaker_name, grade_or_group, supervisor, abstract, tags, co_authors, keywords, author_email, university, status, jury_comment, room_id, start_time, end_time, format, meeting_url)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
 		 RETURNING id, created_at, updated_at`,
 		t.ConferenceID, t.SectionID, t.AuthorID, t.Title, t.SpeakerName, t.GradeOrGroup,
 		t.Supervisor, t.Abstract, t.Tags, t.CoAuthors, t.Keywords, t.AuthorEmail, t.University,
-		t.Status, t.JuryComment, t.RoomID, t.StartTime, t.EndTime,
+		t.Status, t.JuryComment, t.RoomID, t.StartTime, t.EndTime, t.Format, t.MeetingURL,
 	).Scan(&t.ID, &t.CreatedAt, &t.UpdatedAt)
 }
 
@@ -450,14 +453,14 @@ func (db *DB) GetTalk(ctx context.Context, id int64) (*models.Talk, error) {
 		        t.author_email, t.university, t.status,
 		        t.jury_comment, t.reviewed_by, t.reviewed_at,
 		        t.room_id, t.start_time, t.end_time, t.ai_attempts, t.is_keynote,
-		        t.created_at, t.updated_at
+		        t.format, t.meeting_url, t.created_at, t.updated_at
 		 FROM talks t WHERE t.id = $1`, id,
 	).Scan(&t.ID, &t.ConferenceID, &t.SectionID, &t.AuthorID, &t.Title, &t.SpeakerName,
 		&t.GradeOrGroup, &t.Supervisor, &t.Abstract, &t.Tags, &t.CoAuthors, &t.Keywords,
 		&t.AuthorEmail, &t.University, &t.Status,
 		&t.JuryComment, &t.ReviewedBy, &t.ReviewedAt,
 		&t.RoomID, &t.StartTime, &t.EndTime, &t.AIAttempts, &t.IsKeynote,
-		&t.CreatedAt, &t.UpdatedAt)
+		&t.Format, &t.MeetingURL, &t.CreatedAt, &t.UpdatedAt)
 	if err == pgx.ErrNoRows {
 		return nil, nil
 	}
@@ -509,7 +512,7 @@ func (db *DB) ListTalksByAuthor(ctx context.Context, authorID int64) ([]models.T
 		        t.author_email, t.university, t.status,
 		        t.jury_comment, t.reviewed_by, t.reviewed_at,
 		        t.room_id, t.start_time, t.end_time, t.ai_attempts, t.is_keynote,
-		        t.created_at, t.updated_at
+		        t.format, t.meeting_url, t.created_at, t.updated_at
 		 FROM talks t WHERE t.author_id = $1 ORDER BY t.created_at DESC`, authorID)
 	if err != nil {
 		return nil, err
@@ -525,7 +528,7 @@ func (db *DB) ListTalks(ctx context.Context, conferenceID int64, status, section
 	                 t.author_email, t.university, t.status,
 	                 t.jury_comment, t.reviewed_by, t.reviewed_at,
 	                 t.room_id, t.start_time, t.end_time, t.ai_attempts, t.is_keynote,
-	                 t.created_at, t.updated_at
+	                 t.format, t.meeting_url, t.created_at, t.updated_at
 	          FROM talks t WHERE t.conference_id = $1`
 	args := []interface{}{conferenceID}
 	argIdx := 2
@@ -571,16 +574,21 @@ func (db *DB) UpdateTalk(ctx context.Context, t *models.Talk) error {
 	if t.Keywords == nil {
 		t.Keywords = []string{}
 	}
+	if t.Format == "" {
+		t.Format = "offline"
+	}
 	_, err := db.Pool.Exec(ctx,
 		`UPDATE talks SET section_id=$2, title=$3, supervisor=$4, abstract=$5, tags=$6,
 		        co_authors=$7, keywords=$8, author_email=$9, university=$10, grade_or_group=$11,
 		        status=$12, jury_comment=$13, reviewed_by=$14, reviewed_at=$15,
-		        room_id=$16, start_time=$17, end_time=$18, speaker_name=$19, is_keynote=$20, updated_at=NOW()
+		        room_id=$16, start_time=$17, end_time=$18, speaker_name=$19, is_keynote=$20,
+		        format=$21, meeting_url=$22, updated_at=NOW()
 		 WHERE id=$1`,
 		t.ID, t.SectionID, t.Title, t.Supervisor, t.Abstract, t.Tags,
 		t.CoAuthors, t.Keywords, t.AuthorEmail, t.University, t.GradeOrGroup,
 		t.Status, t.JuryComment, t.ReviewedBy, t.ReviewedAt,
-		t.RoomID, t.StartTime, t.EndTime, t.SpeakerName, t.IsKeynote)
+		t.RoomID, t.StartTime, t.EndTime, t.SpeakerName, t.IsKeynote,
+		t.Format, t.MeetingURL)
 	return err
 }
 
@@ -676,7 +684,7 @@ func scanTalks(rows pgx.Rows) ([]models.Talk, error) {
 			&t.AuthorEmail, &t.University, &t.Status,
 			&t.JuryComment, &t.ReviewedBy, &t.ReviewedAt,
 			&t.RoomID, &t.StartTime, &t.EndTime, &t.AIAttempts, &t.IsKeynote,
-			&t.CreatedAt, &t.UpdatedAt); err != nil {
+			&t.Format, &t.MeetingURL, &t.CreatedAt, &t.UpdatedAt); err != nil {
 			return nil, err
 		}
 		if t.Tags == nil {

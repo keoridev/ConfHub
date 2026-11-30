@@ -19,6 +19,8 @@ import {
   Users,
   Trash2,
   Star,
+  Video,
+  ExternalLink,
 } from "lucide-react";
 import { Card, Skeleton } from "@heroui/react";
 import { toast } from "sonner";
@@ -220,6 +222,13 @@ export function TalkPage() {
             </span>
           )}
 
+          {talk.format === "online" && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-100 text-sky-900 text-xs font-extrabold border border-sky-300">
+              <Video className="size-3.5 text-sky-700" />
+              <span>Онлайн-выступление</span>
+            </span>
+          )}
+
           <span className="text-xs font-mono text-muted-foreground ml-auto hidden sm:inline">
             ID: #{talk.id}
           </span>
@@ -268,6 +277,43 @@ export function TalkPage() {
             <p className="whitespace-pre-line">{talk.abstract}</p>
           </div>
         </div>
+
+        {/* Online Meeting Link Banner */}
+        {(talk.format === "online" || section?.meetingUrl || talk.meetingUrl) && (() => {
+          const joinUrl = talk.meetingUrl || section?.meetingUrl;
+          return (
+            <div className="p-4 sm:p-5 rounded-2xl bg-sky-50/80 border border-sky-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="size-10 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
+                  <Video className="size-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-extrabold text-sky-950">
+                    {talk.format === "online"
+                      ? "Докладчик выступает онлайн"
+                      : "Доступна онлайн-трансляция секции"}
+                  </h3>
+                  <p className="text-xs text-sky-800/80 mt-0.5">
+                    {joinUrl
+                      ? "Подключайтесь к видеоконференции секции за 10–15 минут до начала выступления."
+                      : "Ссылка на видеоконференцию (Zoom / Google Meet) будет добавлена оргкомитетом перед началом секции."}
+                  </p>
+                </div>
+              </div>
+              {joinUrl && (
+                <a
+                  href={joinUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs shrink-0 transition-colors"
+                >
+                  <ExternalLink className="size-4" />
+                  <span>Подключиться онлайн</span>
+                </a>
+              )}
+            </div>
+          );
+        })()}
 
         {/* Keywords */}
         {talk.tags && talk.tags.length > 0 && (

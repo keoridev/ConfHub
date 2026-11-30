@@ -27,6 +27,8 @@ func NewRouter(h *Handler, jwtSecret string, db *repo.DB, corsOrigins []string) 
 	r.GET("/api/conferences/current", h.GetCurrentConference)
 	r.GET("/api/sections", h.ListSections)
 	r.GET("/api/rooms", h.ListRooms)
+	r.GET("/api/donations/summary", h.GetDonationSummary)
+	r.POST("/api/donations", h.CreateDonation)
 
 	// Public talks listing — tries auth optionally for jury/admin status filter
 	pubTalks := r.Group("")
@@ -34,6 +36,7 @@ func NewRouter(h *Handler, jwtSecret string, db *repo.DB, corsOrigins []string) 
 	{
 		pubTalks.GET("/api/conferences/:id/talks", h.ListConferenceTalks)
 		pubTalks.GET("/api/talks/:id", h.GetTalk)
+		pubTalks.GET("/api/donations/:id/logo", h.GetDonationLogo)
 	}
 
 	// ── Auth routes ──────────────────────────
@@ -117,6 +120,13 @@ func NewRouter(h *Handler, jwtSecret string, db *repo.DB, corsOrigins []string) 
 
 				// AI
 				admin.POST("/api/admin/talks/:id/reset-ai-attempts", h.AdminResetAIAttempts)
+
+				// Donations
+				admin.GET("/api/admin/donations", h.AdminListDonations)
+				admin.PATCH("/api/admin/donations/:id/status", h.AdminUpdateDonationStatus)
+				admin.DELETE("/api/admin/donations/:id", h.AdminDeleteDonation)
+				admin.PUT("/api/admin/donations/settings", h.AdminUpdateDonationSettings)
+				admin.PATCH("/api/admin/sections/:id/donation-goal", h.AdminUpdateSectionDonationGoal)
 			}
 		}
 	}

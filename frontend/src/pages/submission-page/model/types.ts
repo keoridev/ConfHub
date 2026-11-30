@@ -27,6 +27,7 @@ export const submissionSchema = z.object({
     // Pasted titles may contain line breaks; store them as one line
     .transform((v) => v.replace(/\s*\n\s*/g, " ").trim()),
   sectionId: z.string().min(1, "Выберите секцию"),
+  format: z.enum(["offline", "online"]),
   speakerName: z.string().optional().or(z.literal("")),
   university: z.string().optional().or(z.literal("")),
   gradeOrGroup: z.string().optional().or(z.literal("")),

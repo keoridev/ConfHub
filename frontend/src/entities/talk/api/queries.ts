@@ -149,6 +149,8 @@ export function useCreateTalkMutation() {
       authorEmail?: string;
       university?: string;
       gradeOrGroup?: string;
+      format?: "offline" | "online";
+      meetingUrl?: string;
     }) => apiClient.post<Talk>("/talks", data).then((res) => res.data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["talks", "my"] });
@@ -177,6 +179,8 @@ export function useUpdateTalkMutation() {
         tags?: string[];
         keywords?: string[];
         coAuthors?: string[];
+        format?: "offline" | "online";
+        meetingUrl?: string;
       };
     }) =>
       apiClient

@@ -515,6 +515,36 @@ type CreateTalkRequest struct {
 	AuthorEmail  *string           `json:"authorEmail"`
 	University   *string           `json:"university"`
 	GradeOrGroup *string           `json:"gradeOrGroup"`
+	Format       *string           `json:"format"`
+	MeetingURL   *string           `json:"meetingUrl"`
+}
+
+func normalizeTalkFormat(raw *string) (string, error) {
+	if raw == nil || strings.TrimSpace(*raw) == "" {
+		return "offline", nil
+	}
+	f := strings.ToLower(strings.TrimSpace(*raw))
+	if f != "offline" && f != "online" {
+		return "", fmt.Errorf("VALIDATION_ERROR:format:формат должен быть offline или online")
+	}
+	return f, nil
+}
+
+func normalizeMeetingURL(raw *string) (*string, error) {
+	if raw == nil {
+		return nil, nil
+	}
+	v := strings.TrimSpace(*raw)
+	if v == "" {
+		return nil, nil
+	}
+	if len(v) > 500 {
+		return nil, fmt.Errorf("ссылка на трансляцию слишком длинная (макс. 500 символов)")
+	}
+	if !strings.HasPrefix(v, "https://") && !strings.HasPrefix(v, "http://") {
+		return nil, fmt.Errorf("ссылка должна начинаться с http:// или https://")
+	}
+	return &v, nil
 }
 
 func (req *CreateTalkRequest) UnmarshalJSON(data []byte) error {
@@ -614,6 +644,15 @@ func (s *Service) CreateTalk(ctx context.Context, user *models.User, req CreateT
 		speakerName = strings.TrimSpace(*req.SpeakerName)
 	}
 
+	format, err := normalizeTalkFormat(req.Format)
+	if err != nil {
+		return nil, err
+	}
+	meetingURL, err := normalizeMeetingURL(req.MeetingURL)
+	if err != nil {
+		return nil, err
+	}
+
 	talk := &models.Talk{
 		ConferenceID: conferenceID,
 		SectionID:    req.SectionID,
@@ -629,6 +668,8 @@ func (s *Service) CreateTalk(ctx context.Context, user *models.User, req CreateT
 		AuthorEmail:  authorEmail,
 		University:   req.University,
 		Status:       "pending_review",
+		Format:       format,
+		MeetingURL:   meetingURL,
 	}
 
 	if err := s.DB.CreateTalk(ctx, talk); err != nil {
@@ -661,6 +702,8 @@ type UpdateTalkRequest struct {
 	AuthorEmail  *string           `json:"authorEmail"`
 	University   *string           `json:"university"`
 	GradeOrGroup *string           `json:"gradeOrGroup"`
+	Format       *string           `json:"format"`
+	MeetingURL   *string           `json:"meetingUrl"`
 }
 
 func (req *UpdateTalkRequest) UnmarshalJSON(data []byte) error {
@@ -717,6 +760,20 @@ func (s *Service) UpdateTalk(ctx context.Context, talk *models.Talk, req UpdateT
 			talk.Tags = req.Keywords
 		}
 	}
+	if req.Format != nil {
+		f, err := normalizeTalkFormat(req.Format)
+		if err != nil {
+			return err
+		}
+		talk.Format = f
+	}
+	if req.MeetingURL != nil {
+		u, err := normalizeMeetingURL(req.MeetingURL)
+		if err != nil {
+			return err
+		}
+		talk.MeetingURL = u
+	}
 	if req.CoAuthors != nil {
 		var cleanCoAuthors []models.CoAuthor
 		for _, ca := range req.CoAuthors {
@@ -766,7 +823,9 @@ type ReviewRequest struct {
 	StartTime   *time.Time `json:"startTime"`
 	EndTime     *time.Time `json:"endTime"`
 	// Optional: mark/unmark as the section's key talk together with the approval
-	IsKeynote *bool `json:"isKeynote,omitempty"`
+	IsKeynote  *bool   `json:"isKeynote,omitempty"`
+	Format     *string `json:"format,omitempty"`
+	MeetingURL *string `json:"meetingUrl,omitempty"`
 }
 
 // KeynoteResult reports what marking/unmarking a key talk did to the timetable.
@@ -889,6 +948,18 @@ func (s *Service) ReviewTalk(ctx context.Context, talk *models.Talk, juryID int6
 	talk.JuryComment = req.JuryComment
 	talk.ReviewedBy = &juryID
 	talk.ReviewedAt = &now
+	if req.Format != nil {
+		if f, err := normalizeTalkFormat(req.Format); err == nil {
+			talk.Format = f
+		}
+	}
+	if req.MeetingURL != nil {
+		u, err := normalizeMeetingURL(req.MeetingURL)
+		if err != nil {
+			return err
+		}
+		talk.MeetingURL = u
+	}
 
 	if req.Status == "approved" {
 		talk.RoomID = req.RoomID

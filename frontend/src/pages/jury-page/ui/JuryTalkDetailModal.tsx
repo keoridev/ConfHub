@@ -22,6 +22,7 @@ import {
   Tag,
   Star,
   Trash2,
+  Video,
 } from "lucide-react";
 import { Button } from "@heroui/react";
 import {
@@ -181,6 +182,12 @@ export function JuryTalkDetailModal({
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-900 border border-amber-300">
                   <Clock className="size-3.5 text-amber-600" />
                   Ожидает экспертизы
+                </span>
+              )}
+              {talk.format === "online" && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-extrabold bg-sky-100 text-sky-900 border border-sky-300">
+                  <Video className="size-3.5 text-sky-700" />
+                  Онлайн
                 </span>
               )}
             </div>

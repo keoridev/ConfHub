@@ -1239,12 +1239,35 @@ func (h *Handler) AdminDeleteConference(c *gin.Context) {
 
 // ── Admin CRUD: Sections ─────────────────────
 
+func sanitizeSectionMeetingURL(raw *string) (*string, error) {
+	if raw == nil {
+		return nil, nil
+	}
+	v := strings.TrimSpace(*raw)
+	if v == "" {
+		return nil, nil
+	}
+	if len(v) > 500 {
+		return nil, fmt.Errorf("ссылка на трансляцию слишком длинная (макс. 500 символов)")
+	}
+	if !strings.HasPrefix(v, "https://") && !strings.HasPrefix(v, "http://") {
+		return nil, fmt.Errorf("ссылка должна начинаться с http:// или https://")
+	}
+	return &v, nil
+}
+
 func (h *Handler) AdminCreateSection(c *gin.Context) {
 	var s models.Section
 	if err := c.ShouldBindJSON(&s); err != nil {
 		mw.WriteError(c, http.StatusBadRequest, "INVALID_JSON", "неверный формат")
 		return
 	}
+	cleanURL, err := sanitizeSectionMeetingURL(s.MeetingURL)
+	if err != nil {
+		mw.WriteError(c, http.StatusBadRequest, "INVALID_MEETING_URL", err.Error())
+		return
+	}
+	s.MeetingURL = cleanURL
 	if s.ConferenceID == 0 {
 		conf, _ := h.db.GetCurrentConference(c.Request.Context())
 		if conf != nil {
@@ -1269,6 +1292,12 @@ func (h *Handler) AdminUpdateSection(c *gin.Context) {
 		mw.WriteError(c, http.StatusBadRequest, "INVALID_JSON", "неверный формат")
 		return
 	}
+	cleanURL, err := sanitizeSectionMeetingURL(s.MeetingURL)
+	if err != nil {
+		mw.WriteError(c, http.StatusBadRequest, "INVALID_MEETING_URL", err.Error())
+		return
+	}
+	s.MeetingURL = cleanURL
 	s.ID = id
 	if err := h.db.UpdateSection(c.Request.Context(), &s); err != nil {
 		mw.WriteError(c, http.StatusInternalServerError, "INTERNAL", "ошибка обновления")

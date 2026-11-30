@@ -23,6 +23,7 @@ import { SectionsTab } from "./SectionsTab/SectionsTab";
 import { RoomsTab } from "./RoomsTab/RoomsTab";
 import { ScheduleTab } from "./ScheduleTab/ScheduleTab";
 import { ScheduleSettingsTab } from "./ScheduleSettingsTab/ScheduleSettingsTab";
+import { DonationsTab } from "./DonationsTab/DonationsTab";
 
 export function AdminPage() {
   const navigate = useNavigate();
@@ -161,6 +162,8 @@ export function AdminPage() {
         )}
 
         {activeTab === "regulations" && <ScheduleSettingsTab />}
+
+        {activeTab === "donations" && <DonationsTab />}
       </main>
 
       <footer className="admin-footer">

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type Tab = "overview" | "sections" | "rooms" | "schedule" | "regulations";
+export type Tab = "overview" | "sections" | "rooms" | "schedule" | "regulations" | "donations";
 
 export interface TabConfig {
   key: Tab;
@@ -15,6 +15,7 @@ export interface SectionFormState {
   title: string;
   sortOrder: string;
   supervisor?: string;
+  meetingUrl?: string;
 }
 
 export interface RoomFormState {
