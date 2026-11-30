@@ -56,8 +56,14 @@ func (s *DonationSettings) Normalize() error {
 	if utf8.RuneCountInString(s.ElQRPayload) > 1000 {
 		return fmt.Errorf("ссылка ЭлQR длиннее 1000 символов")
 	}
+	if s.ElQRPayload != "" && !strings.HasPrefix(s.ElQRPayload, "https://") && !strings.HasPrefix(s.ElQRPayload, "http://") {
+		return fmt.Errorf("ссылка ЭлQR должна начинаться с http:// или https://")
+	}
 	if utf8.RuneCountInString(s.QRImageURL) > 1000 {
 		return fmt.Errorf("URL QR-кода длиннее 1000 символов")
+	}
+	if s.QRImageURL != "" && !strings.HasPrefix(s.QRImageURL, "https://") && !strings.HasPrefix(s.QRImageURL, "http://") {
+		return fmt.Errorf("URL QR-кода должен начинаться с http:// или https://")
 	}
 	if utf8.RuneCountInString(s.BankDetails) > 1000 {
 		return fmt.Errorf("банковские реквизиты длиннее 1000 символов")

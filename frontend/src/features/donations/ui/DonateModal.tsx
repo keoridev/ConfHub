@@ -56,6 +56,7 @@ export function DonateModal({
   const [paymentReference, setPaymentReference] = useState("");
   const [message, setMessage] = useState("");
   const [isAnonymous, setIsAnonymous] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -128,7 +129,11 @@ export function DonateModal({
       return;
     }
     if (!isAnonymous && !donorName.trim()) {
-      setErrorMsg("Укажите ваше имя или отметьте «Поддержать анонимно».");
+      setErrorMsg("Укажите ваше имя или отметьте «Анонимно».");
+      return;
+    }
+    if (!acceptedTerms) {
+      setErrorMsg("Подтвердите согласие с условиями добровольного пожертвования.");
       return;
     }
 
@@ -596,6 +601,18 @@ export function DonateModal({
                   />
                 </div>
               </div>
+
+              <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#f5f3ed]/80 border border-[#1a4d3e]/15 text-[11px] text-slate-700 leading-relaxed cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  onChange={(e) => setAcceptedTerms(e.target.checked)}
+                  className="size-4 mt-0.5 accent-[#1a4d3e] rounded shrink-0 cursor-pointer"
+                />
+                <span>
+                  Подтверждаю, что взнос является <strong>добровольным безвозмездным пожертвованием</strong> в призовой фонд секции, не является оплатой услуг и <strong>не влияет на оценки жюри</strong>, а также даю согласие на обработку и публикацию указанных данных (имени/организации/логотипа) на сайте конференции.
+                </span>
+              </label>
 
               {errorMsg && (
                 <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center gap-2">

@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
@@ -18,6 +20,38 @@ import (
 )
 
 const maxDonationLogoSize = 2 * 1024 * 1024 // 2 MB
+
+// Simple per-IP sliding window limiter to prevent public donation/upload spam.
+var donationLimiter = struct {
+	mu       sync.Mutex
+	requests map[string][]time.Time
+}{
+	requests: make(map[string][]time.Time),
+}
+
+func allowDonationFromIP(ip string) bool {
+	const maxRequests = 10
+	const window = 10 * time.Minute
+	now := time.Now()
+	cutoff := now.Add(-window)
+
+	donationLimiter.mu.Lock()
+	defer donationLimiter.mu.Unlock()
+
+	history := donationLimiter.requests[ip]
+	kept := history[:0]
+	for _, ts := range history {
+		if ts.After(cutoff) {
+			kept = append(kept, ts)
+		}
+	}
+	if len(kept) >= maxRequests {
+		donationLimiter.requests[ip] = kept
+		return false
+	}
+	donationLimiter.requests[ip] = append(kept, now)
+	return true
+}
 
 // ── Public Donation Routes ───────────────────
 
@@ -43,6 +77,11 @@ func (h *Handler) GetDonationSummary(c *gin.Context) {
 }
 
 func (h *Handler) CreateDonation(c *gin.Context) {
+	if !allowDonationFromIP(c.ClientIP()) {
+		mw.WriteError(c, http.StatusTooManyRequests, "RATE_LIMITED", "слишком много заявок с одного IP, попробуйте через 10 минут")
+		return
+	}
+
 	var (
 		sectionID        int64
 		donorName        string
