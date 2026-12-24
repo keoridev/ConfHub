@@ -1,11 +1,14 @@
 import { useState, useEffect } from "react";
+import { isPast } from "../model/dates";
 
 interface CountdownTimerProps {
-  targetDate?: string; // default to 2026-11-10T09:00:00+06:00
+  targetDate: string;
+  endDate: string;
 }
 
 export function CountdownTimer({
-  targetDate = "2026-11-10T09:00:00+06:00",
+  targetDate,
+  endDate,
 }: CountdownTimerProps) {
   const [timeLeft, setTimeLeft] = useState<{
     days: number;
@@ -52,6 +55,14 @@ export function CountdownTimer({
     const interval = setInterval(calculate, 1000);
     return () => clearInterval(interval);
   }, [targetDate]);
+
+  if (isPast(endDate)) {
+    return (
+      <div className="inline-flex items-center px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-white/80 text-xs font-bold">
+        Конференция завершена
+      </div>
+    );
+  }
 
   if (timeLeft.isStarted) {
     return (

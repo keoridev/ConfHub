@@ -549,8 +549,8 @@ func (db *DB) ListTalks(ctx context.Context, conferenceID int64, status, section
 		argIdx++
 	}
 	if q != nil && *q != "" {
-		query += fmt.Sprintf(" AND (t.title ILIKE $%d OR t.speaker_name ILIKE $%d OR t.abstract ILIKE $%d OR t.university ILIKE $%d OR t.supervisor ILIKE $%d OR t.grade_or_group ILIKE $%d OR EXISTS (SELECT 1 FROM unnest(t.tags) tg WHERE tg ILIKE $%d) OR EXISTS (SELECT 1 FROM unnest(t.keywords) kw WHERE kw ILIKE $%d) OR EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(t.co_authors) = 'array' THEN t.co_authors ELSE '[]'::jsonb END) ca WHERE ca->>'name' ILIKE $%d OR ca->>'fullName' ILIKE $%d OR ca->>'email' ILIKE $%d OR ca->>'phone' ILIKE $%d OR ca->>'university' ILIKE $%d OR ca->>'group' ILIKE $%d OR ca->>'gradeOrGroup' ILIKE $%d))",
-			argIdx, argIdx, argIdx, argIdx, argIdx, argIdx, argIdx, argIdx, argIdx, argIdx, argIdx, argIdx, argIdx, argIdx, argIdx)
+		query += fmt.Sprintf(" AND (t.title ILIKE $%d OR t.speaker_name ILIKE $%d OR t.abstract ILIKE $%d OR t.university ILIKE $%d OR t.supervisor ILIKE $%d OR t.grade_or_group ILIKE $%d OR EXISTS (SELECT 1 FROM unnest(t.tags) tg WHERE tg ILIKE $%d) OR EXISTS (SELECT 1 FROM unnest(t.keywords) kw WHERE kw ILIKE $%d) OR EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(t.co_authors) = 'array' THEN t.co_authors ELSE '[]'::jsonb END) ca WHERE ca->>'name' ILIKE $%d OR ca->>'fullName' ILIKE $%d OR ca->>'university' ILIKE $%d OR ca->>'group' ILIKE $%d OR ca->>'gradeOrGroup' ILIKE $%d))",
+			argIdx, argIdx, argIdx, argIdx, argIdx, argIdx, argIdx, argIdx, argIdx, argIdx, argIdx, argIdx, argIdx)
 		args = append(args, "%"+*q+"%")
 		argIdx++
 	}

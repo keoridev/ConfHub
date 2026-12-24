@@ -217,6 +217,7 @@ export function DonationsTab() {
                           month: "2-digit",
                           hour: "2-digit",
                           minute: "2-digit",
+                          timeZone: "Asia/Bishkek",
                         })}
                       </div>
                     </td>

@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import type { Room, Talk } from "~entities/talk/model/types";
+import { toLocalDayMinutes } from "~entities/conference";
 import { fmtDate } from "../lib/formatters";
 
 export function useAdminSchedule(allTalks: Talk[], rooms: Room[]) {
@@ -11,13 +12,12 @@ export function useAdminSchedule(allTalks: Talk[], rooms: Room[]) {
     [allTalks]
   );
 
-  // Group talks by date (YYYY-MM-DD in local time)
+  // Group talks by date (YYYY-MM-DD in Bishkek time)
   const availableDates = useMemo(() => {
     const datesMap: Record<string, { dateStr: string; label: string; count: number }> = {};
     scheduledTalks.forEach((t) => {
       if (!t.startTime) return;
-      const d = new Date(t.startTime);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const key = toLocalDayMinutes(t.startTime).day;
       if (!datesMap[key]) {
         datesMap[key] = {
           dateStr: key,
@@ -44,8 +44,7 @@ export function useAdminSchedule(allTalks: Talk[], rooms: Room[]) {
     if (!activeDate) return scheduledTalks;
     return scheduledTalks.filter((t) => {
       if (!t.startTime) return false;
-      const d = new Date(t.startTime);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const key = toLocalDayMinutes(t.startTime).day;
       return key === activeDate;
     });
   }, [scheduledTalks, activeDate]);
@@ -71,12 +70,11 @@ export function useAdminSchedule(allTalks: Talk[], rooms: Room[]) {
 
     talksForActiveDate.forEach((t) => {
       if (t.startTime) {
-        const h = new Date(t.startTime).getHours();
+        const h = Math.floor(toLocalDayMinutes(t.startTime).minutes / 60);
         if (h < minHour) minHour = Math.max(0, h);
       }
       if (t.endTime) {
-        const d = new Date(t.endTime);
-        const h = d.getHours() + (d.getMinutes() > 0 ? 1 : 0);
+        const h = Math.ceil(toLocalDayMinutes(t.endTime).minutes / 60);
         if (h > maxHour) maxHour = Math.min(24, h);
       }
     });

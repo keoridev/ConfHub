@@ -18,7 +18,7 @@ export function UserBar({
     <div className="space-y-4">
       <div className="bg-white rounded-2xl border border-[#1a4d3e]/20 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="size-11 rounded-xl bg-[#1a4d3e] text-[#f5f3ed] flex items-center justify-center font-bold text-base shadow-xs">
+          <div className="size-11 shrink-0 rounded-xl bg-[#1a4d3e] text-[#f5f3ed] flex items-center justify-center font-bold text-base shadow-xs">
             {user.fullName ? (
               user.fullName[0].toUpperCase()
             ) : (

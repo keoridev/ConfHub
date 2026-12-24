@@ -158,7 +158,7 @@ export function SubmittedSuccessView({
               </span>
               {aiResult ? (
                 <p className="text-xs font-bold text-emerald-700">
-                  Выполнен (соответствие: {aiResult.sectionFit?.score ?? 85}/100)
+                  Выполнен (соответствие: {aiResult.sectionFit?.score ?? "—"}/100)
                 </p>
               ) : (
                 <p className="text-xs text-muted-foreground italic">
@@ -192,9 +192,9 @@ export function SubmittedSuccessView({
                 <span className="font-semibold text-muted-foreground block mb-1">
                   Качество аннотации:
                 </span>
-                <p className="text-[#1a4d3e]">{aiResult.annotationMatch?.comment || "Аннотация проверена"}</p>
+                <p className="text-[#1a4d3e]">{aiResult.annotationMatch?.comment || "Не проверялось: нет текста работы"}</p>
                 <span className="text-base font-black text-emerald-700 block mt-1.5">
-                  {aiResult.annotationMatch?.score ?? 85}/100
+                  {aiResult.annotationMatch ? `${aiResult.annotationMatch.score}/100` : "—"}
                 </span>
               </div>
             </div>

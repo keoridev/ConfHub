@@ -375,10 +375,10 @@ export function MaterialsAndAiStep({
                     Качество тезисов
                   </p>
                   <p className="text-xs mt-1 text-muted-foreground">
-                    {aiResult.annotationMatch?.comment || "Оценка содержания тезисов"}
+                    {aiResult.annotationMatch?.comment || "Не проверялось: нет текста работы"}
                   </p>
                   <p className="text-xl font-black mt-2 text-[#1a4d3e]">
-                    {aiResult.annotationMatch?.score ?? 85}/100
+                    {aiResult.annotationMatch ? `${aiResult.annotationMatch.score}/100` : "—"}
                   </p>
                 </div>
               </div>

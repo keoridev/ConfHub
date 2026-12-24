@@ -231,11 +231,6 @@ components:
             type: string
           description: Ключевые слова
           example: ["экология", "нейросети", "iot"]
-        authorEmail:
-          type: string
-          nullable: true
-          description: Почта автора
-          example: "student1@example.com"
         university:
           type: string
           nullable: true
@@ -263,6 +258,11 @@ components:
         - $ref: '#/components/schemas/TalkPublic'
         - type: object
           properties:
+            authorEmail:
+              type: string
+              nullable: true
+              description: Почта автора
+              example: "student1@example.com"
             authorId:
               type: integer
               format: int64
@@ -518,7 +518,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [approved, pending_review, rejected, needs_revision]
+            enum: [approved, pending_review, rejected, needs_revision, all]
             default: approved
             example: "approved"
         - name: sectionId
@@ -991,7 +991,7 @@ paths:
       description: |
         Необязательная автоматическая проверка заявки с помощью AI.
         Проверка не является обязательной для отправки, рецензирования или одобрения заявки.
-        Лимиты — 3 на заявку, AI_DAILY_LIMIT в сутки.
+        Лимит для студентов — AI_DAILY_LIMIT проверок в сутки. При сбое AI возвращается 502 AI_BAD_RESPONSE.
       security:
         - BearerAuth: []
       parameters:

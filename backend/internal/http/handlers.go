@@ -205,7 +205,13 @@ func (h *Handler) ListConferenceTalks(c *gin.Context) {
 		tagPtr = &tag
 	}
 
-	talks, err := h.db.ListTalks(c.Request.Context(), confID, &statusParam, sectionIDPtr, qPtr, tagPtr)
+	// "all" is for the admin overview; the role check above already covers it
+	statusPtr := &statusParam
+	if statusParam == "all" {
+		statusPtr = nil
+	}
+
+	talks, err := h.db.ListTalks(c.Request.Context(), confID, statusPtr, sectionIDPtr, qPtr, tagPtr)
 	if err != nil {
 		mw.WriteError(c, http.StatusInternalServerError, "INTERNAL", "ошибка загрузки докладов")
 		return
@@ -235,10 +241,11 @@ func (h *Handler) ListConferenceTalks(c *gin.Context) {
 		return
 	}
 
-	// Jury and admin cards show the attached files straight from this list
+	// Jury and admin lists show the attached files and the AI score straight from this list
 	for i := range talks {
 		talks[i].Document, _ = h.db.GetDocument(c.Request.Context(), talks[i].ID)
 		talks[i].Presentation, _ = h.db.GetPresentation(c.Request.Context(), talks[i].ID)
+		talks[i].AIResult, _ = h.db.GetLatestAIResult(c.Request.Context(), talks[i].ID)
 	}
 
 	mw.WriteJSON(c, http.StatusOK, talks)
@@ -269,8 +276,12 @@ func (h *Handler) GetTalk(c *gin.Context) {
 		return
 	}
 
-	// Author sees own
+	// Author sees own in full; other approved talks look the same as for a guest
 	if user.Role == "student" && talk.AuthorID != user.ID {
+		if talk.Status == "approved" {
+			mw.WriteJSON(c, http.StatusOK, talk.ToPublic())
+			return
+		}
 		mw.WriteError(c, http.StatusNotFound, "NOT_FOUND", "доклад не найден")
 		return
 	}
@@ -756,7 +767,7 @@ func (h *Handler) ValidateTalk(c *gin.Context) {
 		case errMsg == "AI_DAILY_LIMIT_REACHED":
 			mw.WriteError(c, http.StatusTooManyRequests, "AI_DAILY_LIMIT_REACHED", "исчерпан дневной лимит AI-проверок")
 		case strings.HasPrefix(errMsg, "AI_BAD_RESPONSE"):
-			mw.WriteError(c, http.StatusBadGateway, "AI_BAD_RESPONSE", "ошибка AI-сервиса")
+			mw.WriteError(c, http.StatusBadGateway, "AI_BAD_RESPONSE", "AI-проверка временно недоступна, попробуйте позже")
 		default:
 			mw.WriteError(c, http.StatusBadRequest, "BAD_REQUEST", errMsg)
 		}

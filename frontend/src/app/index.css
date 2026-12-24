@@ -641,12 +641,6 @@
   }
 }
 
-@media (max-width: 380px) {
-  .admin-stats-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
 .admin-tab-bar {
   background-color: #ffffff;
   border-bottom: 1.5px solid #1a4d3e15;

@@ -319,7 +319,6 @@ type TalkPublic struct {
 	Tags         []string   `json:"tags"`
 	CoAuthors    []CoAuthor `json:"coAuthors"`
 	Keywords     []string   `json:"keywords"`
-	AuthorEmail  *string    `json:"authorEmail,omitempty"`
 	University   *string    `json:"university,omitempty"`
 	Status       string     `json:"status"`
 	Room         *Room      `json:"room,omitempty"`
@@ -329,6 +328,17 @@ type TalkPublic struct {
 	Format       string     `json:"format"`
 	MeetingURL   *string    `json:"meetingUrl,omitempty"`
 	CreatedAt    time.Time  `json:"createdAt"`
+}
+
+// publicCoAuthors copies co-authors without their private contacts.
+func publicCoAuthors(list []CoAuthor) []CoAuthor {
+	out := make([]CoAuthor, len(list))
+	for i, ca := range list {
+		ca.Email = nil
+		ca.Phone = nil
+		out[i] = ca
+	}
+	return out
 }
 
 // ToPublic strips internal fields.
@@ -347,9 +357,8 @@ func (t *Talk) ToPublic() TalkPublic {
 		Section:      t.Section,
 		Abstract:     t.Abstract,
 		Tags:         t.Tags,
-		CoAuthors:    t.CoAuthors,
+		CoAuthors:    publicCoAuthors(t.CoAuthors),
 		Keywords:     t.Keywords,
-		AuthorEmail:  t.AuthorEmail,
 		University:   t.University,
 		Status:       t.Status,
 		Room:         t.Room,

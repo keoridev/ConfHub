@@ -43,7 +43,7 @@ export function AdminPage() {
     data: allTalks = [],
     isLoading: talksLoading,
     refetch: refetchTalks,
-  } = useTalksQuery(1);
+  } = useTalksQuery(1, "all");
 
   const {
     data: sections = [],

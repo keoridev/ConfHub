@@ -587,6 +587,16 @@ func (s *Service) CreateTalk(ctx context.Context, user *models.User, req CreateT
 		conferenceID = conf.ID
 	}
 
+	if user.Role == "student" {
+		count, err := s.DB.CountTalksByAuthorAndConference(ctx, user.ID, conferenceID)
+		if err != nil {
+			return nil, fmt.Errorf("ошибка проверки лимита заявок")
+		}
+		if count >= s.Config.MaxTalksPerStudent {
+			return nil, fmt.Errorf("TALK_LIMIT_REACHED")
+		}
+	}
+
 	// Check section belongs to conference (only if provided)
 	var section *models.Section
 	if req.SectionID != nil {
@@ -988,6 +998,17 @@ func (s *Service) ValidateTalk(ctx context.Context, user *models.User, talk *mod
 		"attempts", talk.AIAttempts,
 	)
 
+	// Jury and admins check many talks a day, so only students are limited
+	if user.Role == "student" {
+		used, err := s.DB.GetAIUsageToday(ctx, user.ID)
+		if err != nil {
+			return nil, fmt.Errorf("ошибка проверки лимита AI")
+		}
+		if used >= s.Config.AIDailyLimit {
+			return nil, fmt.Errorf("AI_DAILY_LIMIT_REACHED")
+		}
+	}
+
 	// Get section name
 	sectionTitle := "Без секции"
 	if talk.SectionID != nil {
@@ -1026,21 +1047,11 @@ func (s *Service) ValidateTalk(ctx context.Context, user *models.User, talk *mod
 	// Call AI
 	result, err := s.AI.Validate(ctx, aiReq)
 	if err != nil {
-		slog.Warn("[AI Service] Gemini validation failed or rate-limited, engaging fallback validation result",
-			"talkID", talk.ID,
-			"error", err,
-		)
-		// Fallback if AI service is temporarily unavailable
-		result = &models.AIResultData{
-			DocumentChecked: documentChecked,
-			SectionFit:      &models.AIScore{Score: 85, Verdict: "fits", Comment: fmt.Sprintf("Тема доклада соответствует направлению секции '%s'.", sectionTitle)},
-			Issues:          []models.AIIssue{},
-			Suggestions:     []string{"Рекомендуется подготовить презентацию к докладу и тезисы."},
-			OverallVerdict:  "ok",
-		}
-	} else {
-		slog.Info("[AI Service] Gemini validation returned successfully", "talkID", talk.ID)
+		// Never substitute a made-up score: the jury would take it for a real check
+		slog.Warn("[AI Service] Gemini validation failed", "talkID", talk.ID, "error", err)
+		return nil, fmt.Errorf("AI_BAD_RESPONSE: %w", err)
 	}
+	slog.Info("[AI Service] Gemini validation returned successfully", "talkID", talk.ID)
 
 	result.DocumentChecked = documentChecked
 	result.DocumentUnreadable = documentUnreadable

@@ -265,7 +265,7 @@ export function AllTalksTable({ talks, loading, sections: propSections }: AllTal
             <select
               value={sectionFilter}
               onChange={(e) => setSectionFilter(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-[#1a4d3e]/20 bg-white text-xs font-semibold text-[#1a4d3e] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/20 cursor-pointer"
+              className="w-full sm:w-auto min-w-0 px-3 py-2 rounded-xl border border-[#1a4d3e]/20 bg-white text-xs font-semibold text-[#1a4d3e] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/20 cursor-pointer"
             >
               <option value="all">Все направления ({uniqueSections.length})</option>
               {uniqueSections.map((s) => (
@@ -427,8 +427,8 @@ export function AllTalksTable({ talks, loading, sections: propSections }: AllTal
                   <th className="min-w-[90px]">AI</th>
                   <th className="min-w-[100px]">Статус</th>
                   <th className="min-w-[130px]">Аудитория и Время</th>
-                  {/* Sticky Actions column header so actions are NEVER lost off-screen! */}
-                  <th className="min-w-[170px] text-right sticky right-0 bg-[#fbfaf7] z-30 shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.06)] pr-3">
+                  {/* Sticky Actions column so actions are never lost off-screen; on a phone it would cover the titles */}
+                  <th className="min-w-[170px] text-right sm:sticky right-0 bg-[#fbfaf7] z-30 sm:shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.06)] pr-3">
                     Действия
                   </th>
                 </tr>
@@ -530,7 +530,7 @@ export function AllTalksTable({ talks, loading, sections: propSections }: AllTal
                             }`}
                           >
                             <Sparkles className="size-3 text-[#d4a84b]" />
-                            <span>{aiScore ?? 85}</span>
+                            <span>{aiScore ?? "—"}</span>
                           </span>
                         ) : (
                           <span className="text-[11px] text-muted-foreground">Без AI</span>
@@ -559,7 +559,7 @@ export function AllTalksTable({ talks, loading, sections: propSections }: AllTal
                       </td>
 
                       {/* Sticky Right Actions Column (Never gets lost!) */}
-                      <td className="sticky right-0 bg-white group-hover:bg-[#fbfaf7] z-10 shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.06)] pr-3 transition-colors">
+                      <td className="sm:sticky right-0 bg-white group-hover:bg-[#fbfaf7] z-10 sm:shadow-[-3px_0_6px_-2px_rgba(0,0,0,0.06)] pr-3 transition-colors">
                         <div className="flex items-center justify-end gap-1.5 flex-nowrap">
                           {/* Keynote Toggle Button */}
                           <button
@@ -834,7 +834,7 @@ export function AllTalksTable({ talks, loading, sections: propSections }: AllTal
                     <Sparkles className="size-4 text-[#d4a84b]" />
                     Результаты экспертной AI-проверки:
                   </span>
-                  <span>Оценка: {previewTalk.aiResult.result.sectionFit?.score ?? 85}/100</span>
+                  <span>Оценка: {previewTalk.aiResult.result.sectionFit?.score ?? "—"}/100</span>
                 </div>
                 <p>{previewTalk.aiResult.result.sectionFit?.comment}</p>
               </div>

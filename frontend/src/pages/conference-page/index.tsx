@@ -1,3 +1,4 @@
+import { formatBishkekTime } from "~shared/lib/bishkekTime";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Send, CalendarDays, ArrowRight } from "lucide-react";
@@ -22,11 +23,7 @@ export function ConferencePage() {
     return () => clearInterval(timer);
   }, []);
 
-  const timeString = currentTime.toLocaleTimeString("ru-RU", {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
+  const timeString = formatBishkekTime(currentTime, true);
 
   const sectionsCount = sections.length > 0 ? sections.length : SECTIONS_CONFIG.length;
 

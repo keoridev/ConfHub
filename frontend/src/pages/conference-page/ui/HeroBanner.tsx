@@ -13,6 +13,7 @@ import {
 import { Card } from "@heroui/react";
 import { pathKeys } from "~shared/lib";
 import { CountdownTimer } from "./CountdownTimer";
+import { CONFERENCE_END, CONFERENCE_START, SUBMISSION_END, isPast } from "../model/dates";
 
 interface HeroBannerProps {
   timeString: string;
@@ -74,7 +75,7 @@ export function HeroBanner({
           </div>
           <div>
             <span className="text-[10px] text-white/60 uppercase font-bold tracking-wider block">
-              Обратный отсчёт до старта
+              {isPast(CONFERENCE_START) ? "Начало конференции" : "Обратный отсчёт до старта"}
             </span>
             <span className="text-xs sm:text-sm font-extrabold text-white">
               Открытие: 10 ноября 2026 г. в 09:00 (Бишкек)
@@ -82,7 +83,7 @@ export function HeroBanner({
           </div>
         </div>
         <div className="shrink-0">
-          <CountdownTimer targetDate="2026-11-10T09:00:00+06:00" />
+          <CountdownTimer targetDate={CONFERENCE_START} endDate={CONFERENCE_END} />
         </div>
       </div>
 
@@ -125,7 +126,7 @@ export function HeroBanner({
               Приём тезисов
             </span>
             <span className="text-emerald-300 font-extrabold text-xs sm:text-sm">
-              Открыт до 10 ноября 2026
+              {isPast(SUBMISSION_END) ? "Завершён 10 ноября 2026" : "Открыт до 10 ноября 2026"}
             </span>
           </div>
         </div>
