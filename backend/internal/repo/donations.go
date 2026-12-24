@@ -23,11 +23,11 @@ func donationLogoURL(id int64, stored *string) *string {
 
 func (db *DB) CreateDonation(ctx context.Context, d *models.Donation) error {
 	err := db.Pool.QueryRow(ctx,
-		`INSERT INTO donations (section_id, donor_name, donor_role, donor_org, donor_logo_stored, donor_contact, amount, currency, payment_method, payment_reference, message, is_anonymous, status)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+		`INSERT INTO donations (section_id, donor_name, donor_role, donor_org, donor_logo_stored, donor_contact, amount, currency, payment_method, payment_reference, message, is_anonymous, status, track_token)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
 		 RETURNING id, created_at`,
 		d.SectionID, d.DonorName, d.DonorRole, d.DonorOrg, d.DonorLogoStored, d.DonorContact,
-		d.Amount, d.Currency, d.PaymentMethod, d.PaymentReference, d.Message, d.IsAnonymous, d.Status,
+		d.Amount, d.Currency, d.PaymentMethod, d.PaymentReference, d.Message, d.IsAnonymous, d.Status, d.TrackToken,
 	).Scan(&d.ID, &d.CreatedAt)
 	if err != nil {
 		return err
@@ -51,6 +51,39 @@ func (db *DB) GetDonationLogo(ctx context.Context, id int64) (stored string, sta
 		stored = *storedPtr
 	}
 	return stored, status, isAnonymous, true, nil
+}
+
+func (db *DB) GetTrackedDonation(ctx context.Context, token string) (*models.TrackedDonation, error) {
+	var d models.TrackedDonation
+	err := db.Pool.QueryRow(ctx, `
+		SELECT d.id, d.section_id, s.title, d.amount, d.payment_method, d.payment_reference,
+		       d.status, d.created_at, d.reported_at
+		FROM donations d
+		JOIN sections s ON s.id = d.section_id
+		WHERE d.track_token = $1`, token,
+	).Scan(&d.ID, &d.SectionID, &d.SectionTitle, &d.Amount, &d.PaymentMethod, &d.PaymentReference,
+		&d.Status, &d.CreatedAt, &d.ReportedAt)
+	if err == pgx.ErrNoRows {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &d, nil
+}
+
+func (db *DB) ReportDonationPaid(ctx context.Context, token, method, reference string) (bool, error) {
+	tag, err := db.Pool.Exec(ctx, `
+		UPDATE donations
+		SET payment_method = $2,
+		    payment_reference = COALESCE(NULLIF($3, ''), payment_reference),
+		    reported_at = COALESCE(reported_at, NOW())
+		WHERE track_token = $1 AND status = 'pending'`,
+		token, method, reference)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() > 0, nil
 }
 
 func (db *DB) GetDonationSummary(ctx context.Context, conferenceID int64) (*models.DonationSummary, error) {
@@ -185,12 +218,13 @@ func (db *DB) ListAdminDonations(ctx context.Context, conferenceID int64, status
 	query := fmt.Sprintf(`
 		SELECT d.id, d.section_id, s.title, d.donor_name, d.donor_role, d.donor_org, d.donor_logo_stored, d.donor_contact,
 		       d.amount, d.currency, d.payment_method, d.payment_reference, d.message,
-		       d.is_anonymous, d.status, d.created_at, d.confirmed_at
+		       d.is_anonymous, d.status, d.created_at, d.confirmed_at, d.reported_at
 		FROM donations d
 		JOIN sections s ON s.id = d.section_id
 		WHERE %s
 		ORDER BY
 			CASE WHEN d.status = 'pending' THEN 0 ELSE 1 END,
+			CASE WHEN d.reported_at IS NOT NULL THEN 0 ELSE 1 END,
 			d.created_at DESC
 		LIMIT 300
 	`, strings.Join(where, " AND "))
@@ -207,7 +241,7 @@ func (db *DB) ListAdminDonations(ctx context.Context, conferenceID int64, status
 		if err := rows.Scan(
 			&d.ID, &d.SectionID, &d.SectionTitle, &d.DonorName, &d.DonorRole, &d.DonorOrg, &d.DonorLogoStored, &d.DonorContact,
 			&d.Amount, &d.Currency, &d.PaymentMethod, &d.PaymentReference, &d.Message,
-			&d.IsAnonymous, &d.Status, &d.CreatedAt, &d.ConfirmedAt,
+			&d.IsAnonymous, &d.Status, &d.CreatedAt, &d.ConfirmedAt, &d.ReportedAt,
 		); err != nil {
 			return nil, err
 		}

@@ -30,9 +30,12 @@ func DefaultDonationSettings() DonationSettings {
 		ElQRPayload:   "",
 		QRImageURL:    "",
 		BankDetails:   "",
-		Instructions:  "После перевода укажите код доната в комментарии к платежу или в поле «Номер чека», чтобы оргкомитет подтвердил зачисление в призовой фонд секции.",
+		Instructions:  "",
 	}
 }
+
+// DonationQRPath is the public prefix of QR pictures uploaded by an admin.
+const DonationQRPath = "/api/donations/qr/"
 
 // Normalize trims and validates donation settings fields.
 func (s *DonationSettings) Normalize() error {
@@ -62,7 +65,7 @@ func (s *DonationSettings) Normalize() error {
 	if utf8.RuneCountInString(s.QRImageURL) > 1000 {
 		return fmt.Errorf("URL QR-кода длиннее 1000 символов")
 	}
-	if s.QRImageURL != "" && !strings.HasPrefix(s.QRImageURL, "https://") && !strings.HasPrefix(s.QRImageURL, "http://") {
+	if s.QRImageURL != "" && !strings.HasPrefix(s.QRImageURL, DonationQRPath) && !strings.HasPrefix(s.QRImageURL, "https://") && !strings.HasPrefix(s.QRImageURL, "http://") {
 		return fmt.Errorf("URL QR-кода должен начинаться с http:// или https://")
 	}
 	if utf8.RuneCountInString(s.BankDetails) > 1000 {
@@ -94,6 +97,21 @@ type Donation struct {
 	Status           string     `json:"status"` // pending, confirmed, rejected
 	CreatedAt        time.Time  `json:"createdAt"`
 	ConfirmedAt      *time.Time `json:"confirmedAt,omitempty"`
+	ReportedAt       *time.Time `json:"reportedAt,omitempty"` // the donor said the money was sent
+	TrackToken       string     `json:"trackToken,omitempty"` // returned once, to the donor
+}
+
+// TrackedDonation is what a donor sees about their own contribution.
+type TrackedDonation struct {
+	ID               int64      `json:"id"`
+	SectionID        int64      `json:"sectionId"`
+	SectionTitle     string     `json:"sectionTitle"`
+	Amount           int        `json:"amount"`
+	PaymentMethod    string     `json:"paymentMethod"`
+	PaymentReference *string    `json:"paymentReference,omitempty"`
+	Status           string     `json:"status"`
+	CreatedAt        time.Time  `json:"createdAt"`
+	ReportedAt       *time.Time `json:"reportedAt,omitempty"`
 }
 
 // PublicDonation is the sanitized donation entry returned publicly (no private contact info).

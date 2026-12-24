@@ -11,8 +11,9 @@ import {
   Sparkles,
   AlertCircle,
   Trash2,
+  XCircle,
 } from "lucide-react";
-import { Card, Button, Chip } from "@heroui/react";
+import { Card, Button } from "@heroui/react";
 import { pathKeys } from "~shared/lib";
 import type { Talk, Section, User } from "~entities/talk/model/types";
 import { coAuthorLabels } from "~entities/talk/lib/coAuthors";
@@ -27,6 +28,33 @@ interface SubmittedSuccessViewProps {
   onDeleteSubmission?: () => void;
 }
 
+const STATUS_VIEW = {
+  pending_review: {
+    title: "Заявка у жюри",
+    text: "Жюри секции рассмотрит доклад. До решения вы можете изменить заявку.",
+    icon: CheckCircle2,
+    tone: "bg-emerald-100 text-emerald-800",
+  },
+  needs_revision: {
+    title: "Заявку нужно доработать",
+    text: "Исправьте замечания жюри и сохраните: заявка вернётся на рассмотрение.",
+    icon: AlertCircle,
+    tone: "bg-amber-100 text-amber-800",
+  },
+  approved: {
+    title: "Доклад одобрен",
+    text: "Доклад вошёл в программу конференции.",
+    icon: CheckCircle2,
+    tone: "bg-emerald-100 text-emerald-800",
+  },
+  rejected: {
+    title: "Заявка отклонена",
+    text: "Жюри не приняло этот доклад.",
+    icon: XCircle,
+    tone: "bg-rose-100 text-rose-800",
+  },
+} as const;
+
 export function SubmittedSuccessView({
   createdTalkId,
   talk,
@@ -37,31 +65,31 @@ export function SubmittedSuccessView({
   onDeleteSubmission,
 }: SubmittedSuccessViewProps) {
   const aiResult = talk?.aiResult?.result;
+  const status = talk?.status && talk.status in STATUS_VIEW ? (talk.status as keyof typeof STATUS_VIEW) : "pending_review";
+  const view = STATUS_VIEW[status];
+  const StatusIcon = view.icon;
+  // The backend accepts changes only until the jury decides
+  const canEdit = status === "pending_review" || status === "needs_revision";
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
-      <Card className="border border-emerald-600/30 bg-white p-7 sm:p-9 rounded-3xl shadow-sm space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#1a4d3e]/10">
-          <div className="flex items-center gap-3.5">
-            <div className="size-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-              <CheckCircle2 className="size-8" />
-            </div>
-            <div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                Заявка №{createdTalkId} принята
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1a4d3e] tracking-tight mt-1">
-                Заявка успешно отправлена!
-              </h2>
-              <p className="text-sm text-muted-foreground mt-0.5">
-                Материалы зарегистрированы и переданы экспертному жюри секции на рассмотрение.
-              </p>
-            </div>
+      <Card className="border border-[#1a4d3e]/20 bg-white p-4 sm:p-8 rounded-3xl shadow-sm space-y-6">
+        <div className="flex items-start gap-4 pb-5 border-b border-[#1a4d3e]/10">
+          <div className={`size-12 rounded-xl flex items-center justify-center shrink-0 ${view.tone}`}>
+            <StatusIcon className="size-6" />
           </div>
-          <Chip color="success" variant="primary" className="font-bold self-start sm:self-auto">
-            В очереди жюри
-          </Chip>
+          <div className="min-w-0">
+            <h2 className="text-2xl font-extrabold text-[#1a4d3e] tracking-tight">{view.title}</h2>
+            <p className="text-sm text-[#1a4d3e]/80 mt-1">{view.text}</p>
+          </div>
         </div>
+
+        {talk?.juryComment && (
+          <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+            <p className="font-bold">Комментарий жюри</p>
+            <p className="mt-1 whitespace-pre-line">{talk.juryComment}</p>
+          </div>
+        )}
 
         <div className="bg-[#f5f3ed]/70 rounded-2xl p-5 sm:p-6 border border-[#1a4d3e]/15 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#1a4d3e]/10">
@@ -74,9 +102,6 @@ export function SubmittedSuccessView({
               </span>
               <span className="text-xs font-mono text-muted-foreground">ID: #{createdTalkId}</span>
             </div>
-            <span className="text-xs font-semibold text-[#1a4d3e] bg-white px-3 py-1 rounded-full border border-[#1a4d3e]/15">
-              Статус: Ожидает рецензии
-            </span>
           </div>
 
           <div>
@@ -235,13 +260,15 @@ export function SubmittedSuccessView({
               <FileCheck className="size-4 mr-2" />
               Подать ещё одну заявку
             </Button>
-            <Button
-              className="w-full sm:w-auto px-4 py-3 bg-white border border-[#1a4d3e]/20 hover:bg-[#1a4d3e]/10 text-[#1a4d3e] font-bold rounded-xl cursor-pointer text-xs"
-              onClick={onEditSubmission}
-            >
-              <Edit3 className="size-3.5 mr-1.5" />
-              Редактировать эту заявку
-            </Button>
+            {canEdit && (
+              <Button
+                className="w-full sm:w-auto px-4 py-3 bg-white border border-[#1a4d3e]/20 hover:bg-[#1a4d3e]/10 text-[#1a4d3e] font-bold rounded-xl cursor-pointer text-xs"
+                onClick={onEditSubmission}
+              >
+                <Edit3 className="size-3.5 mr-1.5" />
+                Изменить заявку
+              </Button>
+            )}
             {onDeleteSubmission && (
               <Button
                 className="w-full sm:w-auto px-4 py-3 bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 font-bold rounded-xl cursor-pointer text-xs transition-colors"

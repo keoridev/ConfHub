@@ -9,7 +9,7 @@ import { pathKeys, SECTIONS_CONFIG } from "~shared/lib";
 
 import { HeroBanner } from "./ui/HeroBanner";
 import { EventOverview } from "./ui/EventOverview";
-import { SectionDonationsBlock } from "~features/donations/ui/SectionDonationsBlock";
+import { SupportTeaser } from "~features/donations/ui/SupportTeaser";
 
 export function ConferencePage() {
   const { data: talks = [] } = useTalksQuery();
@@ -40,7 +40,7 @@ export function ConferencePage() {
       <EventOverview />
 
       {/* 2.5. Section Prize Funds & Donations */}
-      <SectionDonationsBlock />
+      <SupportTeaser />
 
       {/* 3. Call To Action Footer Banner */}
       <Card className="p-6 sm:p-10 bg-gradient-to-r from-[#1a4d3e] to-[#123528] text-white rounded-3xl border border-[#1a4d3e]/20 shadow-xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">

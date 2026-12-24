@@ -102,9 +102,7 @@ class _WillIMakeItDialogState extends State<WillIMakeItDialog> {
 
     final isSameDay = talk.startTime != null &&
         evalTime != null &&
-        talk.startTime!.toLocal().year == evalTime.year &&
-        talk.startTime!.toLocal().month == evalTime.month &&
-        talk.startTime!.toLocal().day == evalTime.day;
+        DateFormatter.isSameDay(talk.startTime!, evalTime);
 
     final minutesToStart = talk.startTime != null && evalTime != null
         ? talk.startTime!.toLocal().difference(evalTime).inMinutes

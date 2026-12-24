@@ -53,13 +53,13 @@ class TimeStatusHelper {
     }
 
     final now = currentTime ?? DateTime.now();
-    final localStart = startTime.toLocal();
-    final localEnd = endTime?.toLocal() ?? localStart.add(const Duration(minutes: 45));
+    final start = startTime;
+    final end = endTime ?? start.add(const Duration(minutes: 45));
 
     // 1. Is it currently happening?
-    if ((now.isAfter(localStart) || now.isAtSameMomentAs(localStart)) && now.isBefore(localEnd)) {
-      final elapsed = now.difference(localStart).inMinutes;
-      final endsInMinutes = localEnd.difference(now).inMinutes;
+    if ((now.isAfter(start) || now.isAtSameMomentAs(start)) && now.isBefore(end)) {
+      final elapsed = now.difference(start).inMinutes;
+      final endsInMinutes = end.difference(now).inMinutes;
       return TalkTimeStatus(
         urgency: TalkUrgency.live,
         label: 'Идёт сейчас',
@@ -72,13 +72,13 @@ class TimeStatusHelper {
     }
 
     // 2. Is it in the past?
-    if (now.isAfter(localEnd) || now.isAtSameMomentAs(localEnd)) {
-      final finishedMinutesAgo = now.difference(localEnd).inMinutes;
+    if (now.isAfter(end) || now.isAtSameMomentAs(end)) {
+      final finishedMinutesAgo = now.difference(end).inMinutes;
       final String finishDetail;
-      if (finishedMinutesAgo < 60 && now.day == localEnd.day) {
+      if (finishedMinutesAgo < 60 && DateFormatter.isSameDay(now, end)) {
         finishDetail = '$finishedMinutesAgo мин назад';
       } else {
-        finishDetail = 'Закончился в ${DateFormatter.formatTime(localEnd)}';
+        finishDetail = 'Закончился в ${DateFormatter.formatTime(end)}';
       }
 
       return TalkTimeStatus(
@@ -93,11 +93,9 @@ class TimeStatusHelper {
     }
 
     // 3. In the future:
-    final diff = localStart.difference(now);
+    final diff = start.difference(now);
     final minutes = diff.inMinutes;
-    final isSameDay = now.year == localStart.year &&
-        now.month == localStart.month &&
-        now.day == localStart.day;
+    final isSameDay = DateFormatter.isSameDay(now, start);
 
     if (isSameDay) {
       if (minutes <= 10) {
@@ -123,7 +121,7 @@ class TimeStatusHelper {
       } else {
         return TalkTimeStatus(
           urgency: TalkUrgency.upcoming,
-          label: 'Сегодня в ${DateFormatter.formatTime(localStart)}',
+          label: 'Сегодня в ${DateFormatter.formatTime(start)}',
           detail: diff.inHours > 0
               ? 'Через ${diff.inHours} ч. ${minutes % 60} мин'
               : 'Через $minutes мин',
@@ -135,10 +133,10 @@ class TimeStatusHelper {
       }
     } else {
       // Future date
-      final daysDiff = diff.inDays;
+      final daysDiff = DateFormatter.calendarDaysBetween(now, start);
       final dateLabel = daysDiff == 1
-          ? 'Завтра в ${DateFormatter.formatTime(localStart)}'
-          : '${DateFormatter.formatDate(localStart)} в ${DateFormatter.formatTime(localStart)}';
+          ? 'Завтра в ${DateFormatter.formatTime(start)}'
+          : '${DateFormatter.formatDate(start)} в ${DateFormatter.formatTime(start)}';
 
       return TalkTimeStatus(
         urgency: TalkUrgency.upcoming,
@@ -171,26 +169,26 @@ class TimeStatusHelper {
     }
 
     final now = currentTime ?? DateTime.now();
-    final localStart = startTime.toLocal();
-    final localEnd = endTime?.toLocal() ?? localStart.add(const Duration(minutes: 45));
+    final start = startTime;
+    final end = endTime ?? start.add(const Duration(minutes: 45));
 
     // 1. Talk already finished
-    if (now.isAfter(localEnd)) {
+    if (now.isAfter(end)) {
       return CommuteEstimate(
         canMakeIt: false,
         marginMinutes: 0,
         walkingMinutes: walkingMinutes,
-        minutesToStart: -now.difference(localStart).inMinutes,
+        minutesToStart: -now.difference(start).inMinutes,
         isFinished: true,
-        verdict: 'Доклад уже завершился в ${DateFormatter.formatTime(localEnd)}.',
+        verdict: 'Доклад уже завершился в ${DateFormatter.formatTime(end)}.',
         color: AppColors.statusFinished,
       );
     }
 
     // 2. Talk in progress right now
-    if (now.isAfter(localStart) && now.isBefore(localEnd)) {
-      final elapsed = now.difference(localStart).inMinutes;
-      final remaining = localEnd.difference(now).inMinutes;
+    if (now.isAfter(start) && now.isBefore(end)) {
+      final elapsed = now.difference(start).inMinutes;
+      final remaining = end.difference(now).inMinutes;
       final canCatchSubstantial = remaining >= walkingMinutes + 3;
 
       return CommuteEstimate(
@@ -207,17 +205,15 @@ class TimeStatusHelper {
     }
 
     // 3. Talk is upcoming
-    final isSameDay = now.year == localStart.year &&
-        now.month == localStart.month &&
-        now.day == localStart.day;
+    final isSameDay = DateFormatter.isSameDay(now, start);
 
-    final minutesUntilStart = localStart.difference(now).inMinutes;
+    final minutesUntilStart = start.difference(now).inMinutes;
     final margin = minutesUntilStart - walkingMinutes;
 
     if (!isSameDay) {
       // Future calendar day
-      final days = localStart.difference(now).inDays;
-      final bestLeaveTime = localStart.subtract(Duration(minutes: walkingMinutes + 5));
+      final days = DateFormatter.calendarDaysBetween(now, start);
+      final bestLeaveTime = start.subtract(Duration(minutes: walkingMinutes + 5));
 
       return CommuteEstimate(
         canMakeIt: true,
@@ -226,7 +222,7 @@ class TimeStatusHelper {
         minutesToStart: minutesUntilStart,
         isFutureDay: true,
         daysToStart: days > 0 ? days : 1,
-        verdict: 'Доклад состоится ${DateFormatter.formatDate(localStart)} в ${DateFormatter.formatTime(localStart)} (~$days дн.). Время в пути: $walkingMinutes мин. В день доклада рекомендуем выйти в ${DateFormatter.formatTime(bestLeaveTime)}.',
+        verdict: 'Доклад состоится ${DateFormatter.formatDate(start)} в ${DateFormatter.formatTime(start)} (~$days дн.). Время в пути: $walkingMinutes мин. В день доклада рекомендуем выйти в ${DateFormatter.formatTime(bestLeaveTime)}.',
         color: AppColors.secondary,
       );
     }

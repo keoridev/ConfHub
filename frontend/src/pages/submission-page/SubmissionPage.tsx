@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import {
   useCreateTalkMutation,
+  useUpdateTalkMutation,
   useUploadDocumentMutation,
   useValidateTalkMutation,
   useSectionsQuery,
@@ -16,7 +17,7 @@ import {
   useLogout,
   queryKeys,
 } from "~entities/talk/api/queries";
-import type { Talk } from "~entities/talk/model/types";
+import type { Talk, User } from "~entities/talk/model/types";
 import { coAuthorLabels } from "~entities/talk/lib/coAuthors";
 import { ConfirmLogoutModal } from "~shared/ui";
 
@@ -30,12 +31,29 @@ import {
 import { SubmissionHeader } from "./ui/SubmissionHeader";
 import { JuryWarningCard } from "./ui/JuryWarningCard";
 import { GuestAuthCard } from "./ui/GuestAuthCard";
-import { UserBar } from "./ui/UserBar";
+import { DraftNotice } from "./ui/DraftNotice";
 import { SubmissionForm } from "./ui/SubmissionForm";
 import { MaterialsAndAiStep } from "./ui/MaterialsAndAiStep";
 import { SubmittedSuccessView } from "./ui/SubmittedSuccessView";
 import { MyActiveSubmissionsList } from "./ui/MyActiveSubmissionsList";
 import { ConfirmDeleteTalkModal } from "./ui/ConfirmDeleteTalkModal";
+
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const FILE_PATTERN = /\.(docx?|pptx?|pdf)$/i;
+
+const emptyForm = (user?: User | null): SubmissionFormValues => ({
+  title: "",
+  sectionId: "",
+  format: "offline",
+  meetingUrl: "",
+  speakerName: user?.fullName || "",
+  university: user?.university || "",
+  gradeOrGroup: user?.groupName || user?.position || "",
+  authorEmail: "",
+  keywords: "",
+  supervisor: "",
+  abstract: "",
+});
 
 export function SubmissionPage() {
   const queryClient = useQueryClient();
@@ -46,6 +64,8 @@ export function SubmissionPage() {
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const [createdTalkId, setCreatedTalkId] = useState<number | null>(null);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  // Set while an existing talk is being edited: saving updates it instead of creating another
+  const [editingTalkId, setEditingTalkId] = useState<number | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [coAuthorsList, setCoAuthorsList] = useState<CoAuthorItem[]>([]);
@@ -55,6 +75,7 @@ export function SubmissionPage() {
   const { data: talk } = useTalkQuery(createdTalkId!);
 
   const createTalk = useCreateTalkMutation();
+  const updateTalk = useUpdateTalkMutation();
   const uploadDoc = useUploadDocumentMutation();
   const validateTalk = useValidateTalkMutation();
   const { data: myTalks = [], refetch: refetchMyTalks } = useMyTalksQuery();
@@ -111,19 +132,7 @@ export function SubmissionPage() {
   } = useForm<SubmissionFormValues>({
     resolver: zodResolver(submissionSchema),
     mode: "onChange",
-    defaultValues: {
-      speakerName: user?.fullName || "",
-      university: user?.university || "",
-      gradeOrGroup: user?.groupName || user?.position || "",
-      authorEmail: "",
-      keywords: "",
-      supervisor: "",
-      title: "",
-      sectionId: "",
-      format: "offline",
-      meetingUrl: "",
-      abstract: "",
-    },
+    defaultValues: emptyForm(user),
   });
 
   const sectionId = watch("sectionId");
@@ -135,6 +144,8 @@ export function SubmissionPage() {
   const keywordsValue = watch("keywords") || "";
   const supervisorValue = watch("supervisor") || "";
   const abstractValue = watch("abstract") || "";
+  const formatValue = watch("format");
+  const meetingUrlValue = watch("meetingUrl") || "";
 
   // Restore draft from localStorage on initial render
   useEffect(() => {
@@ -151,6 +162,8 @@ export function SubmissionPage() {
       if (parsed.supervisor) setValue("supervisor", parsed.supervisor);
       if (parsed.keywords) setValue("keywords", parsed.keywords);
       if (parsed.abstract) setValue("abstract", parsed.abstract);
+      if (parsed.format === "online") setValue("format", "online");
+      if (parsed.meetingUrl) setValue("meetingUrl", parsed.meetingUrl);
       if (Array.isArray(parsed.coAuthorsList)) {
         setCoAuthorsList(parsed.coAuthorsList);
       }
@@ -163,7 +176,7 @@ export function SubmissionPage() {
 
   // Synchronize initial user fields if empty
   useEffect(() => {
-    if (user) {
+    if (user && !editingTalkId) {
       if (user.fullName && !watch("speakerName")) {
         setValue("speakerName", user.fullName);
       }
@@ -175,11 +188,12 @@ export function SubmissionPage() {
         setValue("gradeOrGroup", groupOrPosition);
       }
     }
-  }, [user, setValue, watch]);
+  }, [user, editingTalkId, setValue, watch]);
 
   // Auto-save form draft to localStorage on any change
   useEffect(() => {
-    if (isSubmitted) return;
+    // An edited talk is not a draft: restoring it as one would create a duplicate
+    if (isSubmitted || editingTalkId) return;
     const hasAnyContent =
       titleValue ||
       sectionId ||
@@ -204,6 +218,8 @@ export function SubmissionPage() {
         supervisor: supervisorValue,
         keywords: keywordsValue,
         abstract: abstractValue,
+        format: formatValue,
+        meetingUrl: meetingUrlValue,
         coAuthorsList,
         createdTalkId,
       };
@@ -219,8 +235,11 @@ export function SubmissionPage() {
     supervisorValue,
     keywordsValue,
     abstractValue,
+    formatValue,
+    meetingUrlValue,
     coAuthorsList,
     createdTalkId,
+    editingTalkId,
     isSubmitted,
   ]);
 
@@ -228,17 +247,7 @@ export function SubmissionPage() {
     localStorage.removeItem(DRAFT_STORAGE_KEY);
     setCoAuthorsList([]);
     setHasRestoredDraft(false);
-    reset({
-      title: "",
-      sectionId: "",
-      speakerName: user?.fullName || "",
-      university: "",
-      gradeOrGroup: user?.groupName || user?.position || "",
-      authorEmail: "",
-      keywords: "",
-      supervisor: "",
-      abstract: "",
-    });
+    reset(emptyForm(user));
     toast.info("Черновик очищен");
   };
 
@@ -248,7 +257,8 @@ export function SubmissionPage() {
       {
         id: Math.random().toString(36).substring(2, 9),
         fullName: "",
-        university: "",
+        // Co-authors are usually from the same university
+        university: universityValue,
         groupName: "",
       },
     ]);
@@ -268,7 +278,7 @@ export function SubmissionPage() {
     );
   };
 
-  const onCreateTalk = async (values: SubmissionFormValues) => {
+  const onSaveTalk = async (values: SubmissionFormValues) => {
     try {
       const formattedCoAuthors = coAuthorsList
         .filter((c) => c.fullName.trim())
@@ -281,10 +291,10 @@ export function SubmissionPage() {
 
       const parsedKw = parseKeywords(values.keywords);
 
-      const data = await createTalk.mutateAsync({
+      const payload = {
         sectionId: Number(values.sectionId),
         format: values.format,
-        meetingUrl: values.format === "online" ? values.meetingUrl?.trim() || undefined : undefined,
+        meetingUrl: values.format === "online" ? values.meetingUrl?.trim() || "" : "",
         title: values.title,
         speakerName: values.speakerName?.trim() || user?.fullName || "",
         university: values.university?.trim() || "",
@@ -295,8 +305,24 @@ export function SubmissionPage() {
         supervisor: values.supervisor?.trim() || "",
         abstract: values.abstract,
         tags: parsedKw,
-      });
+      };
 
+      if (editingTalkId) {
+        await updateTalk.mutateAsync({ id: editingTalkId, data: payload });
+        refetchMyTalks();
+        setCreatedTalkId(editingTalkId);
+        setEditingTalkId(null);
+        setFile(null);
+        setIsSubmitted(false);
+        window.scrollTo({ top: 0 });
+        toast.success("Изменения сохранены");
+        return;
+      }
+
+      const data = await createTalk.mutateAsync(payload);
+
+      refetchMyTalks();
+      window.scrollTo({ top: 0 });
       setCreatedTalkId(data.id);
       setIsSubmitted(false);
       localStorage.removeItem(DRAFT_STORAGE_KEY);
@@ -306,54 +332,67 @@ export function SubmissionPage() {
       );
     } catch (err: any) {
       const msg =
-        err.response?.data?.error?.message || "Ошибка создания заявки";
+        err.response?.data?.error?.message || "Не удалось сохранить заявку. Проверьте связь и попробуйте ещё раз.";
       toast.error(msg);
     }
   };
 
   const handleEditSubmission = () => {
-    if (talk) {
-      setValue("title", talk.title);
-      if (talk.sectionId) setValue("sectionId", String(talk.sectionId));
-      setValue("format", talk.format === "online" ? "online" : "offline");
-      setValue("meetingUrl", talk.meetingUrl || "");
-      if (talk.speakerName) setValue("speakerName", talk.speakerName);
-      if (talk.university) setValue("university", talk.university);
-      if (talk.gradeOrGroup) setValue("gradeOrGroup", talk.gradeOrGroup);
-      if (talk.authorEmail) setValue("authorEmail", talk.authorEmail);
-      if (talk.supervisor) setValue("supervisor", talk.supervisor);
-      if (talk.abstract) setValue("abstract", talk.abstract);
-      if (talk.tags && talk.tags.length > 0) {
-        setValue("keywords", talk.tags.join(", "));
-      } else if (talk.keywords && talk.keywords.length > 0) {
-        setValue("keywords", talk.keywords.join(", "));
-      }
-      if (talk.coAuthors && talk.coAuthors.length > 0) {
-        const parsed: CoAuthorItem[] = coAuthorLabels(talk.coAuthors).map((ca) => {
-          const match = ca.match(/^(.*?)\s*\((.*?)\)$/);
-          if (match) {
-            const name = match[1].trim();
-            const details = match[2].split(",").map((s) => s.trim());
-            return {
-              id: Math.random().toString(36).substring(2, 9),
-              fullName: name,
-              university: details[0] || "",
-              groupName: details[1] || "",
-            };
-          }
+    if (!talk) return;
+    if (talk.status !== "pending_review" && talk.status !== "needs_revision") {
+      toast.error("Жюри уже приняло решение по этой заявке, изменить её нельзя.");
+      return;
+    }
+    const words = talk.tags?.length ? talk.tags : talk.keywords || [];
+    reset({
+      title: talk.title,
+      sectionId: talk.sectionId ? String(talk.sectionId) : "",
+      format: talk.format === "online" ? "online" : "offline",
+      meetingUrl: talk.meetingUrl || "",
+      speakerName: talk.speakerName || "",
+      university: talk.university || "",
+      gradeOrGroup: talk.gradeOrGroup || "",
+      authorEmail: talk.authorEmail || "",
+      supervisor: talk.supervisor || "",
+      keywords: words.join(", "),
+      abstract: talk.abstract || "",
+    });
+    setCoAuthorsList(
+      coAuthorLabels(talk.coAuthors).map((ca): CoAuthorItem => {
+        const match = ca.match(/^(.*?)\s*\((.*?)\)$/);
+        if (match) {
+          const name = match[1].trim();
+          const details = match[2].split(",").map((s) => s.trim());
           return {
             id: Math.random().toString(36).substring(2, 9),
-            fullName: ca,
-            university: "",
-            groupName: "",
+            fullName: name,
+            university: details[0] || "",
+            groupName: details[1] || "",
           };
-        });
-        setCoAuthorsList(parsed);
-      }
-    }
+        }
+        return {
+          id: Math.random().toString(36).substring(2, 9),
+          fullName: ca,
+          university: "",
+          groupName: "",
+        };
+      })
+    );
+    localStorage.removeItem(DRAFT_STORAGE_KEY);
+    setHasRestoredDraft(false);
+    setEditingTalkId(talk.id);
     setCreatedTalkId(null);
     setIsSubmitted(false);
-    toast.info("Режим редактирования заявки включен. Все данные сохранены в форме.");
+    window.scrollTo({ top: 0 });
+  };
+
+  const handleCancelEdit = () => {
+    setCreatedTalkId(editingTalkId);
+    setEditingTalkId(null);
+    setIsSubmitted(true);
+    setCoAuthorsList([]);
+    reset(emptyForm(user));
+    window.scrollTo({ top: 0 });
   };
 
   const handleLogoutConfirm = () => {
@@ -362,34 +401,27 @@ export function SubmissionPage() {
     toast.success("Вы успешно вышли из аккаунта");
   };
 
-  const handleFileUpload = async () => {
-    if (!file || !createdTalkId) return;
-    try {
-      await uploadDoc.mutateAsync({ talkId: createdTalkId, file });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.talks.detail(createdTalkId),
-      });
-      toast.success("Материалы доклада успешно загружены!");
-    } catch (err: any) {
-      const msg =
-        err.response?.data?.error?.message ||
-        "Ошибка загрузки файла. Поддерживаются PDF, DOCX и PPTX до 10 МБ.";
-      toast.error(msg);
+  /** Uploads right after the file is picked, so nobody leaves with a file that was only selected */
+  const handlePickFile = async (picked: File | null) => {
+    if (!picked || !createdTalkId || uploadDoc.isPending) return;
+    if (!FILE_PATTERN.test(picked.name)) {
+      toast.error("Этот формат не подходит. Нужен файл Word, PowerPoint или PDF.");
+      return;
     }
-  };
-
-  const handleReplaceFile = async (newF: File) => {
-    if (!createdTalkId) return;
+    if (picked.size > MAX_FILE_BYTES) {
+      toast.error("Файл больше 10 МБ. Уменьшите его и загрузите снова.");
+      return;
+    }
+    setFile(picked);
     try {
-      setFile(newF);
-      await uploadDoc.mutateAsync({ talkId: createdTalkId, file: newF });
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.talks.detail(createdTalkId),
-      });
-      toast.success("Файл заменён");
+      await uploadDoc.mutateAsync({ talkId: createdTalkId, file: picked });
+      queryClient.invalidateQueries({ queryKey: queryKeys.talks.detail(createdTalkId) });
+      toast.success("Файл прикреплён к заявке");
     } catch (err: any) {
-      const msg = err.response?.data?.error?.message || "Ошибка замены файла";
-      toast.error(msg);
+      setFile(null);
+      toast.error(
+        err.response?.data?.error?.message || "Файл не загрузился. Проверьте связь и попробуйте ещё раз."
+      );
     }
   };
 
@@ -440,42 +472,21 @@ export function SubmissionPage() {
     }
   };
 
-  const handleFinishSubmission = async () => {
-    // If a file was selected but not uploaded yet, upload it before finalizing
-    if (file && createdTalkId && !talk?.document) {
-      try {
-        await uploadDoc.mutateAsync({ talkId: createdTalkId, file });
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.talks.detail(createdTalkId),
-        });
-      } catch {
-        toast.error("Не удалось прикрепить файл презентации");
-      }
-    }
+  const handleFinishSubmission = () => {
     setIsSubmitted(true);
     localStorage.removeItem(DRAFT_STORAGE_KEY);
-    toast.success("Заявка успешно передана в очередь жюри на рассмотрение!");
+    toast.success("Заявка у жюри");
   };
 
   const handleResetForm = () => {
     setCreatedTalkId(null);
     setFile(null);
     setIsSubmitted(false);
+    setEditingTalkId(null);
     setCoAuthorsList([]);
     localStorage.removeItem(DRAFT_STORAGE_KEY);
     setHasRestoredDraft(false);
-    reset({
-      title: "",
-      sectionId: "",
-      format: "offline",
-      meetingUrl: "",
-      university: "",
-      gradeOrGroup: user?.groupName || user?.position || "",
-      authorEmail: "",
-      keywords: "",
-      supervisor: "",
-      abstract: "",
-    });
+    reset(emptyForm(user));
   };
 
   const currentSection = sections.find((s) => s.id === talk?.sectionId);
@@ -500,20 +511,18 @@ export function SubmissionPage() {
           <GuestAuthCard />
         ) : !createdTalkId ? (
           <div className="space-y-6">
-            <UserBar
-              user={user}
-              hasRestoredDraft={hasRestoredDraft}
-              onClearDraft={handleClearDraft}
-              onOpenLogout={() => setIsLogoutModalOpen(true)}
-            />
+            {editingTalkId && (
+              <p className="text-lg font-bold text-[#1a4d3e]" role="status">
+                Вы меняете заявку №{editingTalkId}
+              </p>
+            )}
+            {hasRestoredDraft && !editingTalkId && <DraftNotice onClear={handleClearDraft} />}
 
-            {myTalks.length > 0 && (
+            {!editingTalkId && myTalks.length > 0 && (
               <MyActiveSubmissionsList
                 talks={myTalks}
-                activeTalkId={createdTalkId}
                 onSelectTalk={handleSelectActiveTalk}
                 onDeleteClick={(t) => setTalkToDelete(t)}
-                onNewSubmission={handleResetForm}
               />
             )}
 
@@ -528,8 +537,10 @@ export function SubmissionPage() {
               onAddCoAuthor={handleAddCoAuthor}
               onRemoveCoAuthor={handleRemoveCoAuthor}
               onUpdateCoAuthor={handleUpdateCoAuthor}
-              onSubmit={onCreateTalk}
-              isPending={createTalk.isPending}
+              onSubmit={onSaveTalk}
+              isPending={createTalk.isPending || updateTalk.isPending}
+              isEditing={Boolean(editingTalkId)}
+              onCancelEdit={handleCancelEdit}
             />
           </div>
         ) : isSubmitted ? (
@@ -548,7 +559,7 @@ export function SubmissionPage() {
             talk={talk}
             user={user}
             file={file}
-            setFile={setFile}
+            onPickFile={handlePickFile}
             isDragging={isDragging}
             setIsDragging={setIsDragging}
             hasWordDocument={hasWordDocument}
@@ -558,11 +569,9 @@ export function SubmissionPage() {
             isAiUsed={isAiUsed}
             uploadDocPending={uploadDoc.isPending}
             validateTalkPending={validateTalk.isPending}
-            onFileUpload={handleFileUpload}
             onValidate={handleValidate}
             onFinish={handleFinishSubmission}
             onEditSubmission={handleEditSubmission}
-            onReplaceFile={handleReplaceFile}
           />
         )}
       </div>

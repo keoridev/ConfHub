@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../../../core/utils/date_formatter.dart';
 import '../../domain/entities/conference.dart';
 import '../../domain/entities/section.dart';
 import '../../domain/entities/room.dart';
@@ -91,9 +92,9 @@ class ScheduleLoaded extends ScheduleState {
         final isSoon = start.isAfter(now) && start.difference(now).inMinutes <= 45;
         if (!isLive && !isSoon) return false;
       } else if (timeFilter == ScheduleTimeFilter.morning && talk.startTime != null) {
-        if (talk.startTime!.toLocal().hour >= 13) return false;
+        if (DateFormatter.toBishkek(talk.startTime!).hour >= 13) return false;
       } else if (timeFilter == ScheduleTimeFilter.afternoon && talk.startTime != null) {
-        if (talk.startTime!.toLocal().hour < 13) return false;
+        if (DateFormatter.toBishkek(talk.startTime!).hour < 13) return false;
       }
 
       return true;

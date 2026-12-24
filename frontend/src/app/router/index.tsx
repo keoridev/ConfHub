@@ -9,6 +9,7 @@ import { changePasswordPageRoute } from "~pages/change-password-page";
 import { ConferencePage } from "~pages/conference-page";
 import { ProgramPage } from "~pages/program-page";
 import { SubmissionPage } from "~pages/submission-page";
+import { SupportPage } from "~pages/support-page";
 import { TalkPage } from "~pages/talk-page";
 import { JuryPage } from "~pages/jury-page";
 import { AdminPage } from "~pages/admin-page";
@@ -79,6 +80,14 @@ const router = createBrowserRouter([
         element: (
           <RoleGuard allowedRoles={["student", "guest"]}>
             <SubmissionPage />
+          </RoleGuard>
+        ),
+      },
+      {
+        path: pathKeys.support,
+        element: (
+          <RoleGuard allowedRoles={["student", "guest"]}>
+            <SupportPage />
           </RoleGuard>
         ),
       },

@@ -3,6 +3,7 @@ export const pathKeys = {
   program: "/program",
   login: "/login",
   submission: "/submission",
+  support: "/support",
   jury: "/jury",
   dashboard: "/dashboard",
   admin: "/admin",

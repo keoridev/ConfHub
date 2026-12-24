@@ -29,6 +29,9 @@ func NewRouter(h *Handler, jwtSecret string, db *repo.DB, corsOrigins []string) 
 	r.GET("/api/rooms", h.ListRooms)
 	r.GET("/api/donations/summary", h.GetDonationSummary)
 	r.POST("/api/donations", h.CreateDonation)
+	r.GET("/api/donations/track/:token", h.TrackDonation)
+	r.PATCH("/api/donations/track/:token", h.ReportDonationPaid)
+	r.GET("/api/donations/qr/:name", h.GetDonationQR)
 
 	// Public talks listing — tries auth optionally for jury/admin status filter
 	pubTalks := r.Group("")
@@ -125,6 +128,7 @@ func NewRouter(h *Handler, jwtSecret string, db *repo.DB, corsOrigins []string) 
 				admin.GET("/api/admin/donations", h.AdminListDonations)
 				admin.PATCH("/api/admin/donations/:id/status", h.AdminUpdateDonationStatus)
 				admin.DELETE("/api/admin/donations/:id", h.AdminDeleteDonation)
+				admin.POST("/api/admin/donations/qr", h.AdminUploadDonationQR)
 				admin.PUT("/api/admin/donations/settings", h.AdminUpdateDonationSettings)
 				admin.PATCH("/api/admin/sections/:id/donation-goal", h.AdminUpdateSectionDonationGoal)
 			}

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/widgets/conf_empty_state.dart';
 import '../../../onboarding/presentation/cubit/onboarding_cubit.dart';
 import '../../../onboarding/presentation/widgets/topic_preference_sheet.dart';
@@ -131,7 +132,7 @@ class _SchedulePageState extends State<SchedulePage> {
             builder: (context, state) {
               final isOnline = state is ScheduleLoaded ? state.isBackendOnline : false;
               return IconButton(
-                tooltip: isOnline ? 'Backend Online (Реальные данные)' : 'Офлайн (Демо)',
+                tooltip: isOnline ? 'Сервер на связи' : 'Нет связи с сервером',
                 icon: Stack(
                   children: [
                     const Icon(Icons.cloud_outlined, color: AppColors.primary),
@@ -509,9 +510,7 @@ class _SchedulePageState extends State<SchedulePage> {
                                     const Icon(Icons.schedule, size: 14, color: AppColors.primary),
                                     const SizedBox(width: 6),
                                     Text(
-                                      t.startTime != null
-                                          ? '${t.startTime!.hour.toString().padLeft(2, "0")}:${t.startTime!.minute.toString().padLeft(2, "0")}'
-                                          : '--:--',
+                                      DateFormatter.formatTime(t.startTime),
                                       style: AppTypography.monoTime.copyWith(fontSize: 12),
                                     ),
                                     const SizedBox(width: 8),
