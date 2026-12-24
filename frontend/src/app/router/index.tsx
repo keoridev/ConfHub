@@ -10,6 +10,9 @@ import { ConferencePage } from "~pages/conference-page";
 import { ProgramPage } from "~pages/program-page";
 import { SubmissionPage } from "~pages/submission-page";
 import { SupportPage } from "~pages/support-page";
+import { OfferPage } from "~pages/support-page/ui/legal/OfferPage";
+import { PrivacyPage } from "~pages/support-page/ui/legal/PrivacyPage";
+import { ReportPage } from "~pages/support-page/ui/ReportPage";
 import { TalkPage } from "~pages/talk-page";
 import { JuryPage } from "~pages/jury-page";
 import { AdminPage } from "~pages/admin-page";
@@ -91,6 +94,10 @@ const router = createBrowserRouter([
           </RoleGuard>
         ),
       },
+      // Public documents: open to everyone, whatever the role
+      { path: pathKeys.supportOffer, element: <OfferPage /> },
+      { path: pathKeys.supportPrivacy, element: <PrivacyPage /> },
+      { path: pathKeys.supportReport, element: <ReportPage /> },
       {
         path: pathKeys.talk.route,
         element: (

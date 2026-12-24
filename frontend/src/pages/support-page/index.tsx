@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { pathKeys } from "~shared/lib";
 import { useDonationSummaryQuery, formatSom } from "~features/donations/api/donationsApi";
 import { SponsorList } from "~features/donations/ui/SponsorList";
 import { FundList } from "./ui/FundList";
@@ -51,7 +52,17 @@ export function SupportPage() {
 
   const { settings, sections } = summary;
   if (!settings.enabled || sections.length === 0) {
-    return <Notice title="Сейчас взносы не принимаются">Загляните сюда позже.</Notice>;
+    return (
+      <Notice title="Сейчас взносы не принимаются">
+        {summary.totalRaised > 0 ? (
+          <Link to={pathKeys.supportReport} className="font-bold underline underline-offset-4">
+            Посмотреть, сколько собрано и потрачено
+          </Link>
+        ) : (
+          "Загляните сюда позже."
+        )}
+      </Notice>
+    );
   }
 
   return (
@@ -63,11 +74,15 @@ export function SupportPage() {
           </h1>
           <p className="text-base text-[#1a4d3e]/80 leading-relaxed max-w-xl">
             Каждая секция конференции собирает свой фонд на призы участникам. Выберите секцию,
-            укажите сумму и переведите её оргкомитету любым удобным способом.
+            укажите сумму и переведите её любым удобным способом.
           </p>
+          <p className="text-sm text-[#1a4d3e]/80">Деньги принимает {settings.recipientName}.</p>
           {summary.totalRaised > 0 && (
             <p className="text-base text-[#1a4d3e]">
-              Собрано <strong>{formatSom(summary.totalRaised)}</strong>
+              Собрано <strong>{formatSom(summary.totalRaised)}</strong>.{" "}
+              <Link to={pathKeys.supportReport} className="font-bold underline underline-offset-4">
+                Отчёт о расходах
+              </Link>
             </p>
           )}
         </header>
@@ -116,6 +131,10 @@ export function SupportPage() {
               showSlip();
             }}
           />
+          <section className="space-y-2">
+            <h2 className="text-xl font-bold text-[#1a4d3e]">Если деньги останутся</h2>
+            <p className="text-sm text-[#1a4d3e] leading-relaxed whitespace-pre-line max-w-xl">{settings.leftoverRule}</p>
+          </section>
           {summary.recentDonations.length > 0 && (
             <section className="space-y-4">
               <h2 className="text-xl font-bold text-[#1a4d3e]">Кто уже поддержал</h2>

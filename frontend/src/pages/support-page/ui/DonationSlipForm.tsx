@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { pathKeys } from "~shared/lib";
 import {
   apiErrorMessage,
   availablePaymentMethods,
@@ -15,7 +17,7 @@ const MAX_AMOUNT = 10_000_000;
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
-type Field = "section" | "amount" | "name" | "contact" | "terms";
+type Field = "section" | "amount" | "name" | "offer" | "data";
 
 interface DonationSlipFormProps {
   sections: SectionDonationStats[];
@@ -37,20 +39,19 @@ export function DonationSlipForm({
 
   const [amount, setAmount] = useState("500");
   const [name, setName] = useState("");
-  const [isAnonymous, setIsAnonymous] = useState(false);
+  const [publish, setPublish] = useState(false);
   const [contact, setContact] = useState("");
   const [org, setOrg] = useState("");
   const [role, setRole] = useState("");
   const [message, setMessage] = useState("");
   const [logo, setLogo] = useState<File | null>(null);
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
-  const [terms, setTerms] = useState(false);
+  const [offer, setOffer] = useState(false);
+  const [dataConsent, setDataConsent] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Without requisites the only way to finish is for the organisers to write back
   const methods = availablePaymentMethods(settings);
-  const contactRequired = methods.length === 0;
 
   useEffect(() => {
     if (!logo) {
@@ -83,9 +84,9 @@ export function DonationSlipForm({
     if (!sections.some((s) => s.sectionId === sectionId)) found.section = "Выберите секцию";
     if (sum < MIN_AMOUNT) found.amount = `Минимальная сумма ${formatSom(MIN_AMOUNT)}`;
     else if (sum > MAX_AMOUNT) found.amount = `Максимальная сумма ${formatSom(MAX_AMOUNT)}`;
-    if (!isAnonymous && !name.trim()) found.name = "Укажите имя или название либо отметьте «Не показывать имя»";
-    if (contactRequired && !contact.trim()) found.contact = "Укажите телефон или почту, чтобы оргкомитет мог ответить";
-    if (!terms) found.terms = "Подтвердите согласие";
+    if (publish && !name.trim()) found.name = "Укажите имя или название, чтобы показать его на сайте";
+    if (!offer) found.offer = "Примите оферту";
+    if (!dataConsent) found.data = "Дайте согласие на обработку данных";
     setErrors(found);
     setFormError(null);
 
@@ -100,12 +101,15 @@ export function DonationSlipForm({
         sectionId,
         amount: sum,
         paymentMethod: methods[0] ?? "cash",
-        donorName: isAnonymous ? "Анонимный спонсор" : name.trim(),
-        donorRole: isAnonymous ? undefined : role.trim(),
-        donorOrg: isAnonymous ? undefined : org.trim(),
+        donorName: name.trim(),
+        donorRole: publish ? role.trim() : undefined,
+        donorOrg: publish ? org.trim() : undefined,
         donorContact: contact.trim(),
-        message: message.trim(),
-        isAnonymous,
+        message: publish ? message.trim() : undefined,
+        consentPublish: publish,
+        acceptOffer: offer,
+        consentData: dataConsent,
+        termsVersion: settings.termsVersion,
         logoFile: logo,
       });
       if (res.trackToken) onCreated(res.trackToken);
@@ -192,169 +196,172 @@ export function DonationSlipForm({
       >
         <div className="space-y-4">
           <div>
-            {!isAnonymous && (
-              <>
-                <label htmlFor="d-name" className={labelClass}>
-                  От кого
-                </label>
-                <input
-                  id="d-name"
-                  data-field="name"
-                  value={name}
-                  maxLength={200}
-                  autoComplete="name"
-                  aria-invalid={!!errors.name}
-                  onChange={(e) => {
-                    setName(e.target.value);
-                    clear("name");
-                  }}
-                  placeholder="Имя или название компании"
-                  className={fieldClass}
-                />
-                <FieldError text={errors.name} />
-              </>
-            )}
-            <label className={`flex items-center gap-2.5 text-sm cursor-pointer py-1 ${isAnonymous ? "" : "mt-2"}`}>
-              <input
-                type="checkbox"
-                checked={isAnonymous}
-                onChange={(e) => {
-                  setIsAnonymous(e.target.checked);
-                  clear("name");
-                }}
-                className="size-4.5 accent-[#1a4d3e]"
-              />
-              Не показывать имя на сайте
+            <label htmlFor="d-name" className={labelClass}>
+              От кого{publish ? "" : " (по желанию)"}
             </label>
+            <input
+              id="d-name"
+              data-field="name"
+              value={name}
+              maxLength={200}
+              autoComplete="name"
+              aria-invalid={!!errors.name}
+              onChange={(e) => {
+                setName(e.target.value);
+                clear("name");
+              }}
+              placeholder="Имя или название компании"
+              className={fieldClass}
+            />
+            <FieldError text={errors.name} />
           </div>
 
           <div>
             <label htmlFor="d-contact" className={labelClass}>
-              Телефон или почта{contactRequired ? "" : " (по желанию)"}
+              Телефон или почта (по желанию)
             </label>
             <input
               id="d-contact"
-              data-field="contact"
               value={contact}
               maxLength={200}
-              aria-invalid={!!errors.contact}
               aria-describedby="d-contact-hint"
-              onChange={(e) => {
-                setContact(e.target.value);
-                clear("contact");
-              }}
+              onChange={(e) => setContact(e.target.value)}
               className={fieldClass}
             />
             <p id="d-contact-hint" className="text-xs text-[#1a4d3e]/75 mt-1.5">
-              {contactRequired
-                ? "Реквизиты для перевода ещё не опубликованы. Оргкомитет напишет вам, как передать взнос."
-                : "Видит только оргкомитет, на случай вопросов по переводу."}
+              Видит только оргкомитет, на случай вопросов по переводу.
             </p>
-            <FieldError text={errors.contact} />
           </div>
 
-          <details className="group border-y border-[#1a4d3e]/15 py-3">
-            <summary className="text-sm font-bold cursor-pointer">
-              {isAnonymous ? "Добавить пожелание" : "Добавить компанию, логотип и пожелание"}
-            </summary>
-            <div className="space-y-4 pt-4">
-              {!isAnonymous && (
-                <>
-                  <div>
-                    <label htmlFor="d-org" className={labelClass}>
-                      Организация
-                    </label>
-                    <input id="d-org" value={org} maxLength={200} onChange={(e) => setOrg(e.target.value)} className={fieldClass} />
-                  </div>
-                  <div>
-                    <label htmlFor="d-role" className={labelClass}>
-                      Кто вы
-                    </label>
+          <div className="border-y border-[#1a4d3e]/15 py-3">
+            <Check checked={publish} onChange={(v) => { setPublish(v); clear("name"); }}>
+              Согласен показать на сайте моё имя и то, что укажу ниже
+            </Check>
+            {publish && (
+              <div className="space-y-4 pt-4">
+                <div>
+                  <label htmlFor="d-org" className={labelClass}>
+                    Организация
+                  </label>
+                  <input id="d-org" value={org} maxLength={200} onChange={(e) => setOrg(e.target.value)} className={fieldClass} />
+                </div>
+                <div>
+                  <label htmlFor="d-role" className={labelClass}>
+                    Кто вы
+                  </label>
+                  <input
+                    id="d-role"
+                    value={role}
+                    maxLength={160}
+                    onChange={(e) => setRole(e.target.value)}
+                    placeholder="Например, выпускник МУИТ"
+                    className={fieldClass}
+                  />
+                </div>
+                <div className="flex items-center gap-3">
+                  {logoUrl && (
+                    <img src={logoUrl} alt="Ваш логотип" className="size-14 rounded-lg object-contain border border-[#1a4d3e]/20 p-1" />
+                  )}
+                  <label className="text-sm font-bold underline underline-offset-4 cursor-pointer focus-within:outline-2 rounded">
+                    {logo ? "Заменить логотип" : "Загрузить логотип"}
                     <input
-                      id="d-role"
-                      value={role}
-                      maxLength={160}
-                      onChange={(e) => setRole(e.target.value)}
-                      placeholder="Например, выпускник МУИТ"
-                      className={fieldClass}
+                      type="file"
+                      accept={LOGO_TYPES.join(",")}
+                      className="sr-only"
+                      onChange={(e) => {
+                        pickLogo(e.target.files?.[0]);
+                        e.target.value = "";
+                      }}
                     />
-                  </div>
-                  <div className="flex items-center gap-3">
-                    {logoUrl && (
-                      <img src={logoUrl} alt="Ваш логотип" className="size-14 rounded-lg object-contain border border-[#1a4d3e]/20 p-1" />
-                    )}
-                    <label className="text-sm font-bold underline underline-offset-4 cursor-pointer focus-within:outline-2 rounded">
-                      {logo ? "Заменить логотип" : "Загрузить логотип"}
-                      <input
-                        type="file"
-                        accept={LOGO_TYPES.join(",")}
-                        className="sr-only"
-                        onChange={(e) => {
-                          pickLogo(e.target.files?.[0]);
-                          e.target.value = "";
-                        }}
-                      />
-                    </label>
-                    {logo ? (
-                      <button type="button" onClick={() => setLogo(null)} className="text-sm cursor-pointer hover:underline">
-                        Убрать
-                      </button>
-                    ) : (
-                      <span className="text-xs text-[#1a4d3e]/75">PNG, JPG или WEBP до 2 МБ</span>
-                    )}
-                  </div>
-                </>
-              )}
-              <div>
-                <label htmlFor="d-message" className={labelClass}>
-                  Пожелание участникам
-                </label>
-                <textarea
-                  id="d-message"
-                  rows={2}
-                  value={message}
-                  maxLength={500}
-                  onChange={(e) => setMessage(e.target.value)}
-                  className={fieldClass}
-                />
+                  </label>
+                  {logo ? (
+                    <button type="button" onClick={() => setLogo(null)} className="text-sm cursor-pointer hover:underline">
+                      Убрать
+                    </button>
+                  ) : (
+                    <span className="text-xs text-[#1a4d3e]/75">PNG, JPG или WEBP до 2 МБ</span>
+                  )}
+                </div>
+                <div>
+                  <label htmlFor="d-message" className={labelClass}>
+                    Пожелание участникам
+                  </label>
+                  <textarea
+                    id="d-message"
+                    rows={2}
+                    value={message}
+                    maxLength={500}
+                    onChange={(e) => setMessage(e.target.value)}
+                    className={fieldClass}
+                  />
+                </div>
               </div>
-            </div>
-          </details>
+            )}
+          </div>
 
-          <div>
-            <label className="flex items-start gap-2.5 text-xs leading-relaxed cursor-pointer">
-              <input
-                type="checkbox"
-                data-field="terms"
-                checked={terms}
-                aria-invalid={!!errors.terms}
-                onChange={(e) => {
-                  setTerms(e.target.checked);
-                  clear("terms");
-                }}
-                className="size-4.5 mt-0.5 accent-[#1a4d3e] shrink-0"
-              />
-              <span>
-                Это добровольное безвозмездное пожертвование. Оно не является оплатой услуг и не
-                влияет на оценки жюри. Согласен на обработку указанных данных и их публикацию на
-                сайте, кроме контактов.
-              </span>
-            </label>
-            <FieldError text={errors.terms} />
+          <div className="space-y-3">
+            <div>
+              <Check field="offer" invalid={!!errors.offer} checked={offer} onChange={(v) => { setOffer(v); clear("offer"); }}>
+                Принимаю{" "}
+                <DocLink to={pathKeys.supportOffer}>оферту</DocLink>: это добровольное безвозмездное пожертвование, оно
+                не влияет на оценки жюри
+              </Check>
+              <FieldError text={errors.offer} />
+            </div>
+            <div>
+              <Check field="data" invalid={!!errors.data} checked={dataConsent} onChange={(v) => { setDataConsent(v); clear("data"); }}>
+                Согласен на обработку моих данных по{" "}
+                <DocLink to={pathKeys.supportPrivacy}>политике</DocLink>
+              </Check>
+              <FieldError text={errors.data} />
+            </div>
           </div>
 
           {formError && <FieldError text={formError} />}
 
           <button type="submit" disabled={create.isPending} className={primaryButtonClass}>
-            {create.isPending
-              ? "Сохраняем…"
-              : contactRequired
-              ? "Отправить оргкомитету"
-              : "Перейти к переводу"}
+            {create.isPending ? "Сохраняем…" : "Перейти к переводу"}
           </button>
         </div>
       </Slip>
     </form>
+  );
+}
+
+function Check({
+  checked,
+  onChange,
+  field,
+  invalid,
+  children,
+}: {
+  checked: boolean;
+  onChange: (value: boolean) => void;
+  field?: Field;
+  invalid?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="flex items-start gap-2.5 text-sm leading-snug cursor-pointer">
+      <input
+        type="checkbox"
+        data-field={field}
+        checked={checked}
+        aria-invalid={invalid}
+        onChange={(e) => onChange(e.target.checked)}
+        className="size-4.5 mt-0.5 accent-[#1a4d3e] shrink-0"
+      />
+      <span>{children}</span>
+    </label>
+  );
+}
+
+/** Opens in a new tab so that the filled form is not lost */
+function DocLink({ to, children }: { to: string; children: React.ReactNode }) {
+  return (
+    <Link to={to} target="_blank" className="font-bold underline underline-offset-4">
+      {children}
+    </Link>
   );
 }
 

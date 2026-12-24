@@ -163,7 +163,10 @@ func (h *Handler) CreateDonation(c *gin.Context) {
 		paymentMethod    string
 		paymentReference string
 		message          string
-		isAnonymous      bool
+		publish          bool
+		acceptOffer      bool
+		consentData      bool
+		termsVersion     string
 		logoStored       *string
 	)
 
@@ -182,10 +185,13 @@ func (h *Handler) CreateDonation(c *gin.Context) {
 		paymentMethod = c.PostForm("paymentMethod")
 		paymentReference = c.PostForm("paymentReference")
 		message = c.PostForm("message")
-		isAnonymous = c.PostForm("isAnonymous") == "true" || c.PostForm("isAnonymous") == "1"
+		publish = c.PostForm("consentPublish") == "true"
+		acceptOffer = c.PostForm("acceptOffer") == "true"
+		consentData = c.PostForm("consentData") == "true"
+		termsVersion = c.PostForm("termsVersion")
 
 		// Optional logo file upload
-		if !isAnonymous {
+		if publish && acceptOffer && consentData {
 			stored, ok := h.saveDonationImage(c, "logo", "donation-logos")
 			if !ok {
 				return
@@ -205,7 +211,10 @@ func (h *Handler) CreateDonation(c *gin.Context) {
 			PaymentMethod    string `json:"paymentMethod"`
 			PaymentReference string `json:"paymentReference"`
 			Message          string `json:"message"`
-			IsAnonymous      bool   `json:"isAnonymous"`
+			ConsentPublish   bool   `json:"consentPublish"`
+			AcceptOffer      bool   `json:"acceptOffer"`
+			ConsentData      bool   `json:"consentData"`
+			TermsVersion     string `json:"termsVersion"`
 		}
 		if err := c.ShouldBindJSON(&req); err != nil {
 			mw.WriteError(c, http.StatusBadRequest, "INVALID_JSON", "неверный формат запроса")
@@ -220,8 +229,12 @@ func (h *Handler) CreateDonation(c *gin.Context) {
 		paymentMethod = req.PaymentMethod
 		paymentReference = req.PaymentReference
 		message = req.Message
-		isAnonymous = req.IsAnonymous
+		publish = req.ConsentPublish
+		acceptOffer = req.AcceptOffer
+		consentData = req.ConsentData
+		termsVersion = req.TermsVersion
 	}
+	isAnonymous := !publish
 
 	cleanupLogo := func() {
 		if logoStored != nil && *logoStored != "" {
@@ -234,7 +247,7 @@ func (h *Handler) CreateDonation(c *gin.Context) {
 		mw.WriteError(c, http.StatusBadRequest, "INVALID_SECTION", "выберите секцию")
 		return
 	}
-	exists, err := h.db.SectionExists(c.Request.Context(), sectionID)
+	settings, exists, err := h.db.GetSectionDonationSettings(c.Request.Context(), sectionID)
 	if err != nil {
 		cleanupLogo()
 		mw.WriteError(c, http.StatusInternalServerError, "DB_ERROR", "ошибка проверки секции")
@@ -243,6 +256,21 @@ func (h *Handler) CreateDonation(c *gin.Context) {
 	if !exists {
 		cleanupLogo()
 		mw.WriteError(c, http.StatusNotFound, "SECTION_NOT_FOUND", "секция не найдена")
+		return
+	}
+	if !settings.Accepting() {
+		cleanupLogo()
+		mw.WriteError(c, http.StatusConflict, "DONATIONS_CLOSED", "сейчас взносы не принимаются")
+		return
+	}
+	if !acceptOffer || !consentData {
+		cleanupLogo()
+		mw.WriteError(c, http.StatusBadRequest, "CONSENT_REQUIRED", "примите оферту и дайте согласие на обработку данных")
+		return
+	}
+	if termsVersion != settings.CurrentTermsVersion() {
+		cleanupLogo()
+		mw.WriteError(c, http.StatusConflict, "TERMS_CHANGED", "условия обновились, обновите страницу и прочитайте их ещё раз")
 		return
 	}
 
@@ -258,7 +286,7 @@ func (h *Handler) CreateDonation(c *gin.Context) {
 			donorName = "Анонимный спонсор"
 		} else {
 			cleanupLogo()
-			mw.WriteError(c, http.StatusBadRequest, "INVALID_NAME", "укажите ваше имя или отметьте «Анонимно»")
+			mw.WriteError(c, http.StatusBadRequest, "INVALID_NAME", "укажите имя, чтобы показать его на сайте")
 			return
 		}
 	}
@@ -328,7 +356,16 @@ func (h *Handler) CreateDonation(c *gin.Context) {
 		return
 	}
 
+	now := time.Now().UTC()
+	var publishedAt *time.Time
+	if publish {
+		publishedAt = &now
+	}
 	donation := &models.Donation{
+		TermsVersion:     &termsVersion,
+		OfferAcceptedAt:  &now,
+		DataConsentAt:    &now,
+		PublishConsentAt: publishedAt,
 		TrackToken:       trackToken,
 		SectionID:        sectionID,
 		DonorName:        donorName,
@@ -500,71 +537,13 @@ func (h *Handler) AdminListDonations(c *gin.Context) {
 		}
 	}
 
-	list, err := h.db.ListAdminDonations(c.Request.Context(), confID, statusFilter, sectionID)
+	list, err := h.db.ListAdminDonations(c.Request.Context(), confID, statusFilter, sectionID, 300)
 	if err != nil {
 		h.logger.Error("admin list donations failed", "error", err)
 		mw.WriteError(c, http.StatusInternalServerError, "DB_ERROR", "не удалось получить список донатов")
 		return
 	}
 	mw.WriteJSON(c, http.StatusOK, list)
-}
-
-func (h *Handler) AdminUpdateDonationStatus(c *gin.Context) {
-	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
-	if err != nil || id <= 0 {
-		mw.WriteError(c, http.StatusBadRequest, "INVALID_ID", "неверный ID доната")
-		return
-	}
-
-	var req struct {
-		Status string `json:"status"`
-	}
-	if err := c.ShouldBindJSON(&req); err != nil {
-		mw.WriteError(c, http.StatusBadRequest, "INVALID_JSON", "неверный формат запроса")
-		return
-	}
-
-	if req.Status != "pending" && req.Status != "confirmed" && req.Status != "rejected" {
-		mw.WriteError(c, http.StatusBadRequest, "INVALID_STATUS", "допустимые статусы: pending, confirmed, rejected")
-		return
-	}
-
-	updated, err := h.db.UpdateDonationStatus(c.Request.Context(), id, req.Status)
-	if err != nil {
-		h.logger.Error("update donation status failed", "error", err)
-		mw.WriteError(c, http.StatusInternalServerError, "DB_ERROR", "не удалось обновить статус")
-		return
-	}
-	if !updated {
-		mw.WriteError(c, http.StatusNotFound, "NOT_FOUND", "донат не найден")
-		return
-	}
-
-	mw.WriteJSON(c, http.StatusOK, gin.H{"id": id, "status": req.Status})
-}
-
-func (h *Handler) AdminDeleteDonation(c *gin.Context) {
-	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
-	if err != nil || id <= 0 {
-		mw.WriteError(c, http.StatusBadRequest, "INVALID_ID", "неверный ID доната")
-		return
-	}
-
-	storedLogo, deleted, err := h.db.DeleteDonation(c.Request.Context(), id)
-	if err != nil {
-		h.logger.Error("delete donation failed", "error", err)
-		mw.WriteError(c, http.StatusInternalServerError, "DB_ERROR", "не удалось удалить донат")
-		return
-	}
-	if !deleted {
-		mw.WriteError(c, http.StatusNotFound, "NOT_FOUND", "донат не найден")
-		return
-	}
-	if storedLogo != "" {
-		_ = os.Remove(filepath.Join(h.cfg.UploadDir, filepath.FromSlash(storedLogo)))
-	}
-
-	mw.WriteJSON(c, http.StatusOK, gin.H{"deleted": true})
 }
 
 // AdminUploadDonationQR stores a QR picture and returns its URL. It is shown to donors only
@@ -597,7 +576,7 @@ func (h *Handler) AdminUpdateDonationSettings(c *gin.Context) {
 		return
 	}
 
-	updated, err := h.db.UpdateConferenceDonationSettings(c.Request.Context(), confID, &req)
+	updated, err := h.db.UpdateConferenceDonationSettings(c.Request.Context(), confID, &req, actorOf(c))
 	if err != nil {
 		h.logger.Error("update donation settings failed", "error", err)
 		mw.WriteError(c, http.StatusInternalServerError, "DB_ERROR", "не удалось сохранить настройки донатов")

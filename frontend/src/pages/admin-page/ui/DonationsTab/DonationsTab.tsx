@@ -13,6 +13,9 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { apiClient } from "~shared/lib/api/client";
+import { pathKeys } from "~shared/lib";
+import { DonationJournal } from "./DonationJournal";
+import { ExpensesPanel } from "./ExpensesPanel";
 import {
   useAdminDonationsQuery,
   useDonationSummaryQuery,
@@ -21,7 +24,8 @@ import {
   useAdminUpdateDonationSettingsMutation,
   useAdminUpdateSectionGoalMutation,
   useAdminUploadDonationQrMutation,
-  availablePaymentMethods,
+  useAdminDonationSettingsQuery,
+  useAdminExportDonationsMutation,
   apiErrorMessage,
   resolveDonationLogoUrl,
   PAYMENT_METHOD_LABELS,
@@ -79,6 +83,27 @@ function DonationState({ status, reported }: { status: DonationStatus; reported:
   );
 }
 
+const LEGAL_FIELDS: {
+  key: "recipientInn" | "contact" | "recipientAddress" | "leftoverRule" | "dataRetention" | "dataLocation";
+  label: string;
+  placeholder: string;
+  max: number;
+  wide?: boolean;
+}[] = [
+  { key: "recipientInn", label: "ИНН (14 цифр)", placeholder: "00000000000000", max: 14 },
+  { key: "contact", label: "Контакт для вопросов и возвратов", placeholder: "Почта или телефон", max: 200 },
+  { key: "recipientAddress", label: "Адрес", placeholder: "г. Бишкек, ...", max: 300, wide: true },
+  {
+    key: "leftoverRule",
+    label: "Что будет с остатком средств",
+    placeholder: "Если секция отменена или деньги остались, они идут на ...",
+    max: 1000,
+    wide: true,
+  },
+  { key: "dataRetention", label: "Сколько хранятся данные доноров", placeholder: "Например, 5 лет", max: 200 },
+  { key: "dataLocation", label: "Где хранятся данные", placeholder: "Страна и хостинг", max: 200 },
+];
+
 export function DonationsTab() {
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [sectionFilter, setSectionFilter] = useState<number>(0);
@@ -91,29 +116,46 @@ export function DonationsTab() {
   const updateSettings = useAdminUpdateDonationSettingsMutation();
   const updateGoal = useAdminUpdateSectionGoalMutation();
   const uploadQr = useAdminUploadDonationQrMutation();
+  const exportCsv = useAdminExportDonationsMutation();
+  const { data: saved } = useAdminDonationSettingsQuery();
   const formFilled = useRef(false);
+  const goalsFilled = useRef(false);
 
   const [settingsForm, setSettingsForm] = useState<DonationSettings>({
-    enabled: true,
-    recipientName: "Оргкомитет конференции МУИТ",
+    enabled: false,
+    recipientName: "",
     mbankPhone: "",
     odengiPhone: "",
     elqrPayload: "",
     qrImageUrl: "",
     bankDetails: "",
     instructions: "",
+    recipientInn: "",
+    recipientAddress: "",
+    contact: "",
+    leftoverRule: "",
+    dataRetention: "",
+    dataLocation: "",
+    entityAccounts: false,
+    legalReviewed: false,
+    termsVersion: "",
   });
   const [settingsSaved, setSettingsSaved] = useState(false);
 
   const [goalDrafts, setGoalDrafts] = useState<Record<number, string>>({});
   const [savedGoalId, setSavedGoalId] = useState<number | null>(null);
 
-  // Fill the form once: the summary reloads after every confirmed donation,
-  // and that must not wipe requisites the admin is still typing.
   useEffect(() => {
-    if (!summary || formFilled.current) return;
+    if (!saved || formFilled.current) return;
     formFilled.current = true;
-    setSettingsForm(summary.settings);
+    setSettingsForm(saved.settings);
+  }, [saved]);
+
+  // Fill the goals once: the summary reloads after every confirmed donation,
+  // and that must not wipe what the admin is still typing.
+  useEffect(() => {
+    if (!summary || goalsFilled.current) return;
+    goalsFilled.current = true;
     setGoalDrafts(
       Object.fromEntries(summary.sections.map((s) => [s.sectionId, String(s.goalAmount || 0)]))
     );
@@ -148,36 +190,54 @@ export function DonationsTab() {
     try {
       const url = await uploadQr.mutateAsync(file);
       setSettingsForm((prev) => ({ ...prev, qrImageUrl: url }));
-      toast.info("QR-код загружен. Нажмите «Сохранить реквизиты», чтобы показать его на сайте.");
+      toast.info("QR-код загружен. Нажмите «Сохранить», чтобы показать его на сайте.");
     } catch (err) {
       toast.error(apiErrorMessage(err, "Не удалось загрузить QR-код"));
     }
   };
 
-  const setStatus = (id: number, status: DonationStatus) =>
+  const setStatus = (id: number, status: DonationStatus, from: DonationStatus) => {
+    let reason: string | undefined;
+    if (from === "confirmed") {
+      reason = window.prompt(`Почему отменяете подтверждённый взнос DON-${id}?`)?.trim();
+      if (!reason) return;
+    }
     updateStatus.mutate(
-      { id, status },
+      { id, status, reason },
       { onError: (err) => toast.error(apiErrorMessage(err, "Не удалось изменить статус")) }
     );
+  };
+
+  const handleExport = () =>
+    exportCsv.mutate(undefined, {
+      onSuccess: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `donations-${new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bishkek" })}.csv`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      },
+      onError: () => toast.error("Не удалось выгрузить взносы"),
+    });
 
   // Counted from the summary so that list filters do not change it
   const pendingCount = (summary?.sections ?? []).reduce((n, s) => n + s.pendingCount, 0);
-  const noRequisites = summary && availablePaymentMethods(summary.settings).length === 0;
+  const missing = saved?.missing ?? [];
 
   return (
     <div className="space-y-6">
-      {noRequisites && (
+      {missing.length > 0 && (
         <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 flex flex-col sm:flex-row sm:items-center gap-3">
           <AlertTriangle className="size-5 text-amber-700 shrink-0" />
           <p className="text-sm flex-1">
-            <strong>Реквизиты не заполнены, перевести деньги пока некуда.</strong> Загрузите QR-код
-            или укажите номер MBank, О!Деньги либо счёт.
+            <strong>Приём взносов закрыт.</strong> Чтобы его включить, нужны: {missing.join("; ")}.
           </p>
           <a
             href="#donation-requisites"
             className="shrink-0 px-4 py-2.5 rounded-xl bg-amber-900 text-white text-sm font-bold text-center"
           >
-            Заполнить реквизиты
+            Заполнить
           </a>
         </div>
       )}
@@ -208,10 +268,10 @@ export function DonationsTab() {
 
         <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
           <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-            Статус блока на сайте
+            Взносы на сайте
           </span>
           <p className="text-lg font-black text-slate-800 mt-1">
-            {settingsForm.enabled ? "Включён (виден всем)" : "Скрыт с сайта"}
+            {summary?.settings.enabled ? "Приём открыт" : "Приём закрыт"}
           </p>
           <span className="text-xs text-slate-500">
             Настраивается в блоке реквизитов ниже
@@ -228,6 +288,14 @@ export function DonationsTab() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
+            <button
+              type="button"
+              onClick={handleExport}
+              disabled={exportCsv.isPending}
+              className="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 disabled:opacity-60 font-bold cursor-pointer"
+            >
+              {exportCsv.isPending ? "Готовим файл…" : "Скачать все взносы (CSV)"}
+            </button>
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
@@ -304,7 +372,7 @@ export function DonationsTab() {
                         <button
                           type="button"
                           disabled={updateStatus.isPending}
-                          onClick={() => setStatus(d.id, "confirmed")}
+                          onClick={() => setStatus(d.id, "confirmed", d.status)}
                           className="px-3.5 py-2 rounded-lg bg-[#1a4d3e] hover:bg-[#143d31] disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
                         >
                           Деньги пришли
@@ -314,13 +382,13 @@ export function DonationsTab() {
                         <button
                           type="button"
                           disabled={updateStatus.isPending}
-                          onClick={() => setStatus(d.id, "rejected")}
+                          onClick={() => setStatus(d.id, "rejected", d.status)}
                           className="px-3.5 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 disabled:opacity-60 text-xs font-bold cursor-pointer"
                         >
                           {d.status === "confirmed" ? "Отменить" : "Не пришли"}
                         </button>
                       )}
-                      <button
+                      {!d.firstConfirmedAt && <button
                         type="button"
                         onClick={() => {
                           if (window.confirm(`Удалить запись DON-${d.id}?`)) {
@@ -334,7 +402,7 @@ export function DonationsTab() {
                         title="Удалить"
                       >
                         <Trash2 className="size-4" />
-                      </button>
+                      </button>}
                     </div>
                   </div>
                 </li>
@@ -355,7 +423,7 @@ export function DonationsTab() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Settings className="size-4 text-[#1a4d3e]" />
-              <h3 className="text-sm font-black text-slate-900">Реквизиты приёма донатов</h3>
+              <h3 className="text-sm font-black text-slate-900">Получатель, реквизиты и условия</h3>
             </div>
             <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer">
               <input
@@ -364,26 +432,46 @@ export function DonationsTab() {
                 onChange={(e) => setSettingsForm({ ...settingsForm, enabled: e.target.checked })}
                 className="size-4 accent-[#1a4d3e]"
               />
-              <span>Показывать на сайте</span>
+              <span>Принимать взносы</span>
             </label>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div className="sm:col-span-2">
-              <label className="block font-bold text-slate-700 mb-1">Получатель</label>
+              <label htmlFor="d-recipient" className="block font-bold text-slate-700 mb-1">
+                Получатель: полное название юрлица
+              </label>
               <input
+                id="d-recipient"
                 type="text"
                 value={settingsForm.recipientName}
                 onChange={(e) =>
                   setSettingsForm({ ...settingsForm, recipientName: e.target.value })
                 }
-                placeholder="Оргкомитет конференции МУИТ"
+                placeholder="Учреждение «...»"
                 className="w-full px-3 py-2 rounded-xl border border-slate-300"
               />
             </div>
 
+            {LEGAL_FIELDS.map((f) => (
+              <div key={f.key} className={f.wide ? "sm:col-span-2" : ""}>
+                <label htmlFor={`d-${f.key}`} className="block font-bold text-slate-700 mb-1">
+                  {f.label}
+                </label>
+                <textarea
+                  id={`d-${f.key}`}
+                  rows={f.wide ? 2 : 1}
+                  maxLength={f.max}
+                  value={settingsForm[f.key]}
+                  onChange={(e) => setSettingsForm({ ...settingsForm, [f.key]: e.target.value })}
+                  placeholder={f.placeholder}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 resize-none"
+                />
+              </div>
+            ))}
+
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Номер MBank</label>
+              <label className="block font-bold text-slate-700 mb-1">MBank юрлица</label>
               <input
                 type="text"
                 value={settingsForm.mbankPhone}
@@ -394,7 +482,7 @@ export function DonationsTab() {
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Номер О!Деньги</label>
+              <label className="block font-bold text-slate-700 mb-1">О!Деньги юрлица</label>
               <input
                 type="text"
                 value={settingsForm.odengiPhone}
@@ -487,6 +575,36 @@ export function DonationsTab() {
             </div>
           </div>
 
+          <div className="space-y-2 text-xs text-slate-800">
+            <label className="flex items-start gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={settingsForm.entityAccounts}
+                onChange={(e) => setSettingsForm({ ...settingsForm, entityAccounts: e.target.checked })}
+                className="size-4 accent-[#1a4d3e] shrink-0"
+              />
+              Все счета, кошельки и QR-код оформлены на это юрлицо, а не на человека
+            </label>
+            <label className="flex items-start gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={settingsForm.legalReviewed}
+                onChange={(e) => setSettingsForm({ ...settingsForm, legalReviewed: e.target.checked })}
+                className="size-4 accent-[#1a4d3e] shrink-0"
+              />
+              <span>
+                Юрист проверил{" "}
+                <a href={pathKeys.supportOffer} target="_blank" rel="noreferrer" className="font-bold underline">
+                  оферту
+                </a>{" "}
+                и{" "}
+                <a href={pathKeys.supportPrivacy} target="_blank" rel="noreferrer" className="font-bold underline">
+                  политику данных
+                </a>
+              </span>
+            </label>
+          </div>
+
           <button
             type="submit"
             disabled={updateSettings.isPending}
@@ -498,7 +616,7 @@ export function DonationsTab() {
                 ? "Сохранено!"
                 : updateSettings.isPending
                 ? "Сохранение..."
-                : "Сохранить реквизиты"}
+                : "Сохранить"}
             </span>
           </button>
         </form>
@@ -553,7 +671,9 @@ export function DonationsTab() {
           </div>
         </div>
       </div>
+
+      <ExpensesPanel />
+      <DonationJournal />
     </div>
   );
 }
-

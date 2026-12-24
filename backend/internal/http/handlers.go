@@ -1363,6 +1363,15 @@ func (h *Handler) AdminDeleteSection(c *gin.Context) {
 		mw.WriteError(c, http.StatusBadRequest, "INVALID_PARAM", "неверный id")
 		return
 	}
+	hasMoney, err := h.db.SectionHasMoneyRecords(c.Request.Context(), id)
+	if err != nil {
+		mw.WriteError(c, http.StatusInternalServerError, "INTERNAL", "ошибка удаления")
+		return
+	}
+	if hasMoney {
+		mw.WriteError(c, http.StatusConflict, "CONFLICT", "нельзя удалить секцию, по которой есть взносы или расходы")
+		return
+	}
 	force := c.Query("force") == "true"
 	if force {
 		// Unlink talks from this section so they don't block deletion
