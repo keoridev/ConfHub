@@ -119,7 +119,7 @@ export function ScheduleTimeline({
                 className="flex items-stretch min-h-[140px] group hover:bg-[#1a4d3e]/[0.02] transition-colors"
               >
                 {/* Left Room Card */}
-                <div className="w-48 sm:w-56 shrink-0 p-4 bg-[#fbfaf7] border-r border-[#1a4d3e]/15 flex flex-col justify-between gap-2 z-10">
+                <div className="w-28 sm:w-56 shrink-0 p-3 sm:p-4 bg-[#fbfaf7] border-r border-[#1a4d3e]/15 flex flex-col justify-between gap-2 z-10">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span

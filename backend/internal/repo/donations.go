@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -23,11 +22,13 @@ func donationLogoURL(id int64, stored *string) *string {
 
 func (db *DB) CreateDonation(ctx context.Context, d *models.Donation) error {
 	err := db.Pool.QueryRow(ctx,
-		`INSERT INTO donations (section_id, donor_name, donor_role, donor_org, donor_logo_stored, donor_contact, amount, currency, payment_method, payment_reference, message, is_anonymous, status)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+		`INSERT INTO donations (section_id, donor_name, donor_role, donor_org, donor_logo_stored, donor_contact, amount, currency, payment_method, payment_reference, message, is_anonymous, status, track_token,
+		                        terms_version, offer_accepted_at, data_consent_at, publish_consent_at)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
 		 RETURNING id, created_at`,
 		d.SectionID, d.DonorName, d.DonorRole, d.DonorOrg, d.DonorLogoStored, d.DonorContact,
-		d.Amount, d.Currency, d.PaymentMethod, d.PaymentReference, d.Message, d.IsAnonymous, d.Status,
+		d.Amount, d.Currency, d.PaymentMethod, d.PaymentReference, d.Message, d.IsAnonymous, d.Status, d.TrackToken,
+		d.TermsVersion, d.OfferAcceptedAt, d.DataConsentAt, d.PublishConsentAt,
 	).Scan(&d.ID, &d.CreatedAt)
 	if err != nil {
 		return err
@@ -53,24 +54,50 @@ func (db *DB) GetDonationLogo(ctx context.Context, id int64) (stored string, sta
 	return stored, status, isAnonymous, true, nil
 }
 
+func (db *DB) GetTrackedDonation(ctx context.Context, token string) (*models.TrackedDonation, error) {
+	var d models.TrackedDonation
+	err := db.Pool.QueryRow(ctx, `
+		SELECT d.id, d.section_id, s.title, d.amount, d.payment_method, d.payment_reference,
+		       d.status, d.created_at, d.reported_at
+		FROM donations d
+		JOIN sections s ON s.id = d.section_id
+		WHERE d.track_token = $1`, token,
+	).Scan(&d.ID, &d.SectionID, &d.SectionTitle, &d.Amount, &d.PaymentMethod, &d.PaymentReference,
+		&d.Status, &d.CreatedAt, &d.ReportedAt)
+	if err == pgx.ErrNoRows {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &d, nil
+}
+
+func (db *DB) ReportDonationPaid(ctx context.Context, token, method, reference string) (bool, error) {
+	tag, err := db.Pool.Exec(ctx, `
+		UPDATE donations
+		SET payment_method = $2,
+		    payment_reference = COALESCE(NULLIF($3, ''), payment_reference),
+		    reported_at = COALESCE(reported_at, NOW())
+		WHERE track_token = $1 AND status = 'pending'`,
+		token, method, reference)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() > 0, nil
+}
+
 func (db *DB) GetDonationSummary(ctx context.Context, conferenceID int64) (*models.DonationSummary, error) {
 	summary := &models.DonationSummary{
 		Sections:        []models.SectionDonationStats{},
 		RecentDonations: []models.PublicDonation{},
-		Settings:        models.DefaultDonationSettings(),
 	}
 
-	// Load conference donation settings
-	var settings *models.DonationSettings
-	err := db.Pool.QueryRow(ctx,
-		`SELECT donation_settings FROM conferences WHERE id = $1`, conferenceID,
-	).Scan(&settings)
-	if err != nil && err != pgx.ErrNoRows {
+	settings, err := db.GetDonationSettings(ctx, conferenceID)
+	if err != nil {
 		return nil, err
 	}
-	if settings != nil {
-		summary.Settings = *settings
-	}
+	summary.Settings = settings.Public()
 
 	// Aggregate stats per section
 	rows, err := db.Pool.Query(ctx, `
@@ -153,6 +180,7 @@ func (db *DB) GetDonationSummary(ctx context.Context, conferenceID int64) (*mode
 			pd.DonorName = "Анонимный спонсор"
 			pd.DonorRole = nil
 			pd.DonorOrg = nil
+			pd.Message = nil
 			pd.DonorLogoURL = nil
 		} else {
 			pd.DonorLogoURL = donationLogoURL(pd.ID, logoStored)
@@ -166,7 +194,8 @@ func (db *DB) GetDonationSummary(ctx context.Context, conferenceID int64) (*mode
 	return summary, nil
 }
 
-func (db *DB) ListAdminDonations(ctx context.Context, conferenceID int64, statusFilter string, sectionID int64) ([]models.Donation, error) {
+// ListAdminDonations returns donations for admins; limit 0 means all of them.
+func (db *DB) ListAdminDonations(ctx context.Context, conferenceID int64, statusFilter string, sectionID int64, limit int) ([]models.Donation, error) {
 	where := []string{"s.conference_id = $1"}
 	args := []interface{}{conferenceID}
 	argIdx := 2
@@ -185,15 +214,18 @@ func (db *DB) ListAdminDonations(ctx context.Context, conferenceID int64, status
 	query := fmt.Sprintf(`
 		SELECT d.id, d.section_id, s.title, d.donor_name, d.donor_role, d.donor_org, d.donor_logo_stored, d.donor_contact,
 		       d.amount, d.currency, d.payment_method, d.payment_reference, d.message,
-		       d.is_anonymous, d.status, d.created_at, d.confirmed_at
+		       d.is_anonymous, d.status, d.created_at, d.confirmed_at, d.reported_at,
+		       d.terms_version, d.offer_accepted_at, d.data_consent_at, d.publish_consent_at, d.first_confirmed_at
 		FROM donations d
 		JOIN sections s ON s.id = d.section_id
 		WHERE %s
 		ORDER BY
 			CASE WHEN d.status = 'pending' THEN 0 ELSE 1 END,
+			CASE WHEN d.reported_at IS NOT NULL THEN 0 ELSE 1 END,
 			d.created_at DESC
-		LIMIT 300
-	`, strings.Join(where, " AND "))
+		LIMIT NULLIF($%d, 0)
+	`, strings.Join(where, " AND "), argIdx)
+	args = append(args, limit)
 
 	rows, err := db.Pool.Query(ctx, query, args...)
 	if err != nil {
@@ -207,7 +239,8 @@ func (db *DB) ListAdminDonations(ctx context.Context, conferenceID int64, status
 		if err := rows.Scan(
 			&d.ID, &d.SectionID, &d.SectionTitle, &d.DonorName, &d.DonorRole, &d.DonorOrg, &d.DonorLogoStored, &d.DonorContact,
 			&d.Amount, &d.Currency, &d.PaymentMethod, &d.PaymentReference, &d.Message,
-			&d.IsAnonymous, &d.Status, &d.CreatedAt, &d.ConfirmedAt,
+			&d.IsAnonymous, &d.Status, &d.CreatedAt, &d.ConfirmedAt, &d.ReportedAt,
+			&d.TermsVersion, &d.OfferAcceptedAt, &d.DataConsentAt, &d.PublishConsentAt, &d.FirstConfirmedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -215,46 +248,6 @@ func (db *DB) ListAdminDonations(ctx context.Context, conferenceID int64, status
 		list = append(list, d)
 	}
 	return list, rows.Err()
-}
-
-func (db *DB) UpdateDonationStatus(ctx context.Context, id int64, status string) (bool, error) {
-	var confirmedAt *time.Time
-	if status == "confirmed" {
-		now := time.Now().UTC()
-		confirmedAt = &now
-	}
-	tag, err := db.Pool.Exec(ctx,
-		`UPDATE donations SET status = $2, confirmed_at = $3 WHERE id = $1`,
-		id, status, confirmedAt)
-	if err != nil {
-		return false, err
-	}
-	return tag.RowsAffected() > 0, nil
-}
-
-func (db *DB) DeleteDonation(ctx context.Context, id int64) (string, bool, error) {
-	var storedPtr *string
-	err := db.Pool.QueryRow(ctx, `DELETE FROM donations WHERE id = $1 RETURNING donor_logo_stored`, id).Scan(&storedPtr)
-	if err == pgx.ErrNoRows {
-		return "", false, nil
-	}
-	if err != nil {
-		return "", false, err
-	}
-	if storedPtr != nil {
-		return *storedPtr, true, nil
-	}
-	return "", true, nil
-}
-
-func (db *DB) UpdateConferenceDonationSettings(ctx context.Context, conferenceID int64, settings *models.DonationSettings) (bool, error) {
-	tag, err := db.Pool.Exec(ctx,
-		`UPDATE conferences SET donation_settings = $2 WHERE id = $1`,
-		conferenceID, settings)
-	if err != nil {
-		return false, err
-	}
-	return tag.RowsAffected() > 0, nil
 }
 
 func (db *DB) UpdateSectionDonationGoal(ctx context.Context, sectionID int64, goal int) (bool, error) {
@@ -265,10 +258,4 @@ func (db *DB) UpdateSectionDonationGoal(ctx context.Context, sectionID int64, go
 		return false, err
 	}
 	return tag.RowsAffected() > 0, nil
-}
-
-func (db *DB) SectionExists(ctx context.Context, sectionID int64) (bool, error) {
-	var exists bool
-	err := db.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM sections WHERE id = $1)`, sectionID).Scan(&exists)
-	return exists, err
 }

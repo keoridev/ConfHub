@@ -23,38 +23,8 @@ export function CoAuthorsEditor({
 }: CoAuthorsEditorProps) {
   return (
     <div className="space-y-3">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <div className="flex items-center gap-2">
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#1a4d3e]">
-              Соавторы доклада
-            </label>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1a4d3e]/10 text-[#1a4d3e]">
-              необязательно
-            </span>
-          </div>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
-            Если исследование проводилось в команде, добавьте соавторов. Если соавторов нет — оставьте поле пустым.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={onAdd}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1a4d3e] hover:bg-[#143d31] text-white text-xs font-bold shadow-xs transition-all cursor-pointer self-start sm:self-auto"
-        >
-          <Plus className="size-3.5 text-[#d4a84b]" />
-          <span>Добавить соавтора</span>
-        </button>
-      </div>
-
-      {coAuthorsList.length === 0 ? (
-        <div className="p-4 rounded-2xl border border-dashed border-[#1a4d3e]/20 bg-[#f5f3ed]/30 text-center">
-          <p className="text-xs text-muted-foreground">
-            Соавторы не указаны. Нажмите кнопку <strong>«Добавить соавтора»</strong>, если над проектом работали несколько человек.
-          </p>
-        </div>
-      ) : (
+      <p className="text-sm font-bold text-[#1a4d3e]">Соавторы (если есть)</p>
+      {coAuthorsList.length > 0 && (
         <div className="space-y-3">
           {coAuthorsList.map((ca, idx) => (
             <div
@@ -64,7 +34,7 @@ export function CoAuthorsEditor({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-[#1a4d3e] flex items-center gap-1.5">
                   <Users className="size-3.5 text-[#d4a84b]" />
-                  Соавтор #{idx + 1}
+                  Соавтор {idx + 1}
                 </span>
                 <button
                   type="button"
@@ -79,7 +49,7 @@ export function CoAuthorsEditor({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#1a4d3e] mb-1">
+                  <label className="block text-xs font-bold text-[#1a4d3e] mb-1">
                     ФИО соавтора
                   </label>
                   <div className="relative">
@@ -91,13 +61,13 @@ export function CoAuthorsEditor({
                       value={ca.fullName}
                       onChange={(e) => onUpdate(ca.id, "fullName", e.target.value)}
                       placeholder="Смирнов А.П."
-                      className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-[#1a4d3e]/20 text-xs text-[#1a4d3e] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e] font-medium"
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-[#1a4d3e]/30 text-base sm:text-sm text-[#1a4d3e] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e] font-medium"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-[#1a4d3e] mb-1">
+                  <label className="block text-xs font-bold text-[#1a4d3e] mb-1">
                     ВУЗ / Университет
                   </label>
                   <div className="relative">
@@ -109,13 +79,13 @@ export function CoAuthorsEditor({
                       value={ca.university}
                       onChange={(e) => onUpdate(ca.id, "university", e.target.value)}
                       placeholder="МУИТ"
-                      className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-[#1a4d3e]/20 text-xs text-[#1a4d3e] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e] font-medium"
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-[#1a4d3e]/30 text-base sm:text-sm text-[#1a4d3e] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e] font-medium"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-[#1a4d3e] mb-1">
+                  <label className="block text-xs font-bold text-[#1a4d3e] mb-1">
                     Группа / Класс
                   </label>
                   <div className="relative">
@@ -127,7 +97,7 @@ export function CoAuthorsEditor({
                       value={ca.groupName}
                       onChange={(e) => onUpdate(ca.id, "groupName", e.target.value)}
                       placeholder="ИС-22"
-                      className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-[#1a4d3e]/20 text-xs text-[#1a4d3e] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e] font-medium"
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-[#1a4d3e]/30 text-base sm:text-sm text-[#1a4d3e] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e] font-medium"
                     />
                   </div>
                 </div>
@@ -136,6 +106,14 @@ export function CoAuthorsEditor({
           ))}
         </div>
       )}
+      <button
+        type="button"
+        onClick={onAdd}
+        className="inline-flex items-center gap-2 px-4 py-3 rounded-xl border border-[#1a4d3e]/30 text-[#1a4d3e] text-sm font-bold hover:bg-[#1a4d3e]/6 cursor-pointer"
+      >
+        <Plus className="size-4" />
+        Добавить соавтора
+      </button>
     </div>
   );
 }

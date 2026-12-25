@@ -13,6 +13,45 @@ export interface DonationSettings {
   qrImageUrl: string;
   bankDetails: string;
   instructions: string;
+  recipientInn: string;
+  recipientAddress: string;
+  contact: string;
+  leftoverRule: string;
+  dataRetention: string;
+  dataLocation: string;
+  /** Accounts and QR belong to the legal entity, not to a person */
+  entityAccounts: boolean;
+  legalReviewed: boolean;
+  /** Computed by the server; sent back with the donor's consent */
+  termsVersion: string;
+}
+
+export interface DonationExpense {
+  id: number;
+  sectionId: number;
+  sectionTitle: string;
+  amount: number;
+  purpose: string;
+  recipient?: string;
+  documentRef?: string;
+  spentOn: string;
+  voidedAt?: string;
+  voidReason?: string;
+}
+
+export interface DonationReport {
+  sections: { sectionId: number; sectionTitle: string; raised: number; spent: number; balance: number }[];
+  expenses: DonationExpense[];
+}
+
+export interface DonationEvent {
+  id: number;
+  donationId?: number;
+  actorLogin: string;
+  action: string;
+  reason?: string;
+  details?: Record<string, unknown>;
+  createdAt: string;
 }
 
 export interface SectionDonationStats {
@@ -67,6 +106,25 @@ export interface AdminDonation {
   status: DonationStatus;
   createdAt: string;
   confirmedAt?: string;
+  /** The money was confirmed at least once, so the record cannot be deleted */
+  firstConfirmedAt?: string;
+  /** Set when the donor says the money has been sent */
+  reportedAt?: string;
+  /** Returned once, in reply to creating a donation */
+  trackToken?: string;
+}
+
+/** A donor's own contribution, opened by its secret token */
+export interface TrackedDonation {
+  id: number;
+  sectionId: number;
+  sectionTitle: string;
+  amount: number;
+  paymentMethod: PaymentMethod;
+  paymentReference?: string;
+  status: DonationStatus;
+  createdAt: string;
+  reportedAt?: string;
 }
 
 export interface CreateDonationInput {
@@ -79,12 +137,16 @@ export interface CreateDonationInput {
   paymentMethod: PaymentMethod;
   paymentReference?: string;
   message?: string;
-  isAnonymous: boolean;
+  consentPublish: boolean;
+  acceptOffer: boolean;
+  consentData: boolean;
+  termsVersion: string;
   logoFile?: File | null;
 }
 
 export const donationQueryKeys = {
   summary: ["donations", "summary"] as const,
+  tracked: (token: string | null) => ["donations", "track", token] as const,
   adminList: (status?: string, sectionId?: number) =>
     ["admin", "donations", status ?? "all", sectionId ?? 0] as const,
 };
@@ -107,13 +169,16 @@ export function useCreateDonationMutation() {
       fd.append("amount", String(payload.amount));
       fd.append("paymentMethod", payload.paymentMethod);
       fd.append("donorName", payload.donorName);
-      fd.append("isAnonymous", payload.isAnonymous ? "true" : "false");
+      fd.append("consentPublish", String(payload.consentPublish));
+      fd.append("acceptOffer", String(payload.acceptOffer));
+      fd.append("consentData", String(payload.consentData));
+      fd.append("termsVersion", payload.termsVersion);
       if (payload.donorRole) fd.append("donorRole", payload.donorRole);
       if (payload.donorOrg) fd.append("donorOrg", payload.donorOrg);
       if (payload.donorContact) fd.append("donorContact", payload.donorContact);
       if (payload.paymentReference) fd.append("paymentReference", payload.paymentReference);
       if (payload.message) fd.append("message", payload.message);
-      if (payload.logoFile && !payload.isAnonymous) {
+      if (payload.logoFile && payload.consentPublish) {
         fd.append("logo", payload.logoFile);
       }
 
@@ -128,6 +193,69 @@ export function useCreateDonationMutation() {
       qc.invalidateQueries({ queryKey: ["admin", "donations"] });
     },
   });
+}
+
+export function useTrackedDonationQuery(token: string | null) {
+  return useQuery({
+    queryKey: donationQueryKeys.tracked(token),
+    queryFn: () =>
+      apiClient.get<TrackedDonation>(`/donations/track/${token}`).then((r) => r.data),
+    enabled: !!token,
+    retry: false,
+    // The donor may keep the page open until the organisers confirm the transfer
+    refetchInterval: (q) => (q.state.data?.status === "pending" ? 20_000 : false),
+  });
+}
+
+export function useReportDonationPaidMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      token,
+      ...body
+    }: {
+      token: string;
+      paymentMethod: PaymentMethod;
+      paymentReference: string;
+    }) =>
+      apiClient.patch<TrackedDonation>(`/donations/track/${token}`, body).then((r) => r.data),
+    onSuccess: (data, { token }) => {
+      qc.setQueryData(donationQueryKeys.tracked(token), data);
+    },
+  });
+}
+
+export function useAdminUploadDonationQrMutation() {
+  return useMutation({
+    mutationFn: (file: File) => {
+      const fd = new FormData();
+      fd.append("qr", file);
+      return apiClient
+        .post<{ url: string }>("/admin/donations/qr", fd, {
+          headers: { "Content-Type": "multipart/form-data" },
+        })
+        .then((r) => r.data.url);
+    },
+  });
+}
+
+/** Ways to pay that the organisers have actually filled in */
+export function availablePaymentMethods(s: DonationSettings): PaymentMethod[] {
+  const methods: PaymentMethod[] = [];
+  if (s.qrImageUrl || s.elqrPayload) methods.push("elqr");
+  if (s.mbankPhone) methods.push("mbank");
+  if (s.odengiPhone) methods.push("odengi");
+  if (s.bankDetails) methods.push("card");
+  return methods;
+}
+
+export const donationCode = (id: number) => `DON-${id}`;
+
+export function apiErrorMessage(err: unknown, fallback: string): string {
+  return (
+    (err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error
+      ?.message || fallback
+  );
 }
 
 export function useAdminDonationsQuery(status?: string, sectionId?: number) {
@@ -148,9 +276,9 @@ export function useAdminDonationsQuery(status?: string, sectionId?: number) {
 export function useAdminUpdateDonationStatusMutation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, status }: { id: number; status: DonationStatus }) =>
+    mutationFn: ({ id, status, reason }: { id: number; status: DonationStatus; reason?: string }) =>
       apiClient
-        .patch<{ id: number; status: DonationStatus }>(`/admin/donations/${id}/status`, { status })
+        .patch<{ id: number; status: DonationStatus }>(`/admin/donations/${id}/status`, { status, reason })
         .then((r) => r.data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin", "donations"] });
@@ -171,14 +299,85 @@ export function useAdminDeleteDonationMutation() {
   });
 }
 
-export function useAdminUpdateDonationSettingsMutation() {
+/** Everything an admin changes shows up in several places: the list, the totals, the journal */
+function useRefreshDonations() {
   const qc = useQueryClient();
+  return () => {
+    qc.invalidateQueries({ queryKey: ["admin", "donations"] });
+    qc.invalidateQueries({ queryKey: ["donations"] });
+  };
+}
+
+export function useAdminDonationSettingsQuery() {
+  return useQuery({
+    queryKey: ["admin", "donations", "settings"],
+    queryFn: () =>
+      apiClient
+        .get<{ settings: DonationSettings; missing: string[] }>("/admin/donations/settings")
+        .then((r) => r.data),
+  });
+}
+
+export function useAdminUpdateDonationSettingsMutation() {
+  const refresh = useRefreshDonations();
   return useMutation({
     mutationFn: (settings: DonationSettings) =>
       apiClient.put<DonationSettings>("/admin/donations/settings", settings).then((r) => r.data),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: donationQueryKeys.summary });
-    },
+    onSuccess: refresh,
+  });
+}
+
+export function useDonationReportQuery() {
+  return useQuery({
+    queryKey: ["donations", "report"],
+    queryFn: () => apiClient.get<DonationReport>("/donations/report").then((r) => r.data),
+  });
+}
+
+export function useAdminDonationReportQuery() {
+  return useQuery({
+    queryKey: ["admin", "donations", "report"],
+    queryFn: () => apiClient.get<DonationReport>("/admin/donations/report").then((r) => r.data),
+  });
+}
+
+export function useAdminDonationEventsQuery() {
+  return useQuery({
+    queryKey: ["admin", "donations", "events"],
+    queryFn: () => apiClient.get<DonationEvent[]>("/admin/donations/events").then((r) => r.data),
+  });
+}
+
+export function useAdminCreateExpenseMutation() {
+  const refresh = useRefreshDonations();
+  return useMutation({
+    mutationFn: (expense: {
+      sectionId: number;
+      amount: number;
+      purpose: string;
+      recipient: string;
+      documentRef: string;
+      spentOn: string;
+    }) => apiClient.post<DonationExpense>("/admin/donations/expenses", expense).then((r) => r.data),
+    onSuccess: refresh,
+  });
+}
+
+export function useAdminVoidExpenseMutation() {
+  const refresh = useRefreshDonations();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: number; reason: string }) =>
+      apiClient.post(`/admin/donations/expenses/${id}/void`, { reason }).then((r) => r.data),
+    onSuccess: refresh,
+  });
+}
+
+export function useAdminExportDonationsMutation() {
+  const refresh = useRefreshDonations();
+  return useMutation({
+    mutationFn: () =>
+      apiClient.get<Blob>("/admin/donations/export", { responseType: "blob" }).then((r) => r.data),
+    onSuccess: refresh,
   });
 }
 
@@ -199,14 +398,20 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   elqr: "ЭлQR",
   mbank: "MBank",
   odengi: "О!Деньги",
-  card: "Банк / Карта",
-  cash: "Наличные (Оргкомитет)",
+  card: "Банковский перевод",
+  cash: "Наличные в кассу",
 };
 
 export function formatSom(amount: number): string {
   return new Intl.NumberFormat("ru-RU").format(amount) + " сом";
 }
 
+/** "2026-12-24" as a Russian date; it is a calendar day, so no time zone is applied */
+export function formatDay(day: string): string {
+  return day.split("-").reverse().join(".");
+}
+
+/** Turns an /api/... picture path into a full address when the API is on another host */
 export function resolveDonationLogoUrl(path?: string): string | undefined {
   if (!path) return undefined;
   if (path.startsWith("http://") || path.startsWith("https://")) return path;

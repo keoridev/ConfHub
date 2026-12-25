@@ -6,7 +6,6 @@ import {
   XCircle,
   Trash2,
   ExternalLink,
-  PlusCircle,
 } from "lucide-react";
 import { Card, Chip } from "@heroui/react";
 import type { Talk } from "~entities/talk/model/types";
@@ -14,51 +13,34 @@ import { getSectionMeta } from "~shared/lib";
 
 interface MyActiveSubmissionsListProps {
   talks: Talk[];
-  activeTalkId: number | null;
   onSelectTalk: (talkId: number) => void;
   onDeleteClick: (talk: Talk) => void;
-  onNewSubmission: () => void;
 }
 
 export function MyActiveSubmissionsList({
   talks,
-  activeTalkId,
   onSelectTalk,
   onDeleteClick,
-  onNewSubmission,
 }: MyActiveSubmissionsListProps) {
   if (talks.length === 0) return null;
 
   return (
-    <Card className="border border-[#1a4d3e]/20 bg-white p-5 sm:p-7 rounded-3xl shadow-xs space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#1a4d3e]/10">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="w-1.5 h-4 rounded-full bg-[#1a4d3e]" />
-            <h3 className="text-base font-bold text-[#1a4d3e]">
-              Ваши действующие заявки ({talks.length})
-            </h3>
-          </div>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Здесь отображаются все ваши поданные материалы. Вы можете открыть любую заявку или удалить её.
-          </p>
-        </div>
+    <Card className="border border-[#1a4d3e]/20 bg-white p-4 sm:p-7 rounded-2xl shadow-none space-y-1">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-lg font-bold text-[#1a4d3e]">Ваши заявки</h2>
         <button
           type="button"
-          onClick={onNewSubmission}
-          className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1a4d3e]/10 hover:bg-[#1a4d3e] text-[#1a4d3e] hover:text-white text-xs font-bold transition-all cursor-pointer"
+          onClick={() => document.getElementById("f-title")?.focus()}
+          className="text-sm font-bold text-[#1a4d3e] underline underline-offset-4 cursor-pointer py-1"
         >
-          <PlusCircle className="size-4" />
-          <span>Подать новую статью</span>
+          Заполнить новую
         </button>
       </div>
-
-      <div className="grid grid-cols-1 gap-3">
+      <div className="divide-y divide-[#1a4d3e]/15">
         {talks.map((t) => {
           const sectionTitle = t.section?.title || "Секция";
           const meta = getSectionMeta(sectionTitle);
           const SectionIcon = meta.icon;
-          const isCurrentActive = activeTalkId === t.id;
 
           let statusBadge = (
             <Chip color="default" variant="secondary" className="text-xs">
@@ -98,11 +80,7 @@ export function MyActiveSubmissionsList({
           return (
             <div
               key={t.id}
-              className={`p-4 rounded-2xl border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 ${
-                isCurrentActive
-                  ? "border-[#1a4d3e] bg-[#1a4d3e]/5 ring-2 ring-[#1a4d3e]/20"
-                  : "border-[#1a4d3e]/15 bg-[#f5f3ed]/30 hover:border-[#1a4d3e]/30 hover:bg-white"
-              }`}
+              className="py-4 last:pb-0 flex flex-col md:flex-row md:items-center justify-between gap-3"
             >
               <div className="space-y-1.5 flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
@@ -113,7 +91,6 @@ export function MyActiveSubmissionsList({
                     <SectionIcon className="size-3" />
                     <span className="truncate max-w-[260px]">{meta.shortTitle || sectionTitle}</span>
                   </span>
-                  <span className="text-[11px] font-mono text-muted-foreground">ID #{t.id}</span>
                   {statusBadge}
                 </div>
 
@@ -136,24 +113,21 @@ export function MyActiveSubmissionsList({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0 self-end md:self-center">
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => onSelectTalk(t.id)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                    isCurrentActive
-                      ? "bg-[#1a4d3e] text-white shadow-xs"
-                      : "bg-white border border-[#1a4d3e]/20 text-[#1a4d3e] hover:bg-[#1a4d3e]/10"
-                  }`}
+                  className="px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer bg-white border border-[#1a4d3e]/30 text-[#1a4d3e] hover:bg-[#1a4d3e]/6"
                 >
                   <ExternalLink className="size-3.5" />
-                  <span>{isCurrentActive ? "Выбрана" : "Открыть"}</span>
+                  <span>Открыть</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => onDeleteClick(t)}
                   title="Удалить заявку"
+                  aria-label={`Удалить заявку «${t.title}»`}
                   className="px-3 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 hover:border-rose-300 text-xs font-bold transition-all cursor-pointer flex items-center gap-1"
                 >
                   <Trash2 className="size-3.5" />

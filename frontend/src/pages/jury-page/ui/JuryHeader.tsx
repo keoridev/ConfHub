@@ -44,7 +44,8 @@ export function JuryHeader({
   sectionCounts,
   filteredCount,
 }: JuryHeaderProps) {
-  const [showGuide, setShowGuide] = useState(true);
+  // Collapsed on a phone, where the steps take two screens above the talks
+  const [showGuide, setShowGuide] = useState(() => window.innerWidth >= 640);
 
   return (
     <>

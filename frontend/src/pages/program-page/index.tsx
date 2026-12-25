@@ -1,3 +1,4 @@
+import { formatBishkekTime } from "~shared/lib/bishkekTime";
 import { useState, useEffect, useMemo } from "react";
 import {
   Search,
@@ -33,11 +34,7 @@ export function ProgramPage() {
     return () => clearInterval(timer);
   }, []);
 
-  const timeString = currentTime.toLocaleTimeString("ru-RU", {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
+  const timeString = formatBishkekTime(currentTime, true);
 
   const halls = useMemo(
     () =>
@@ -59,19 +56,10 @@ export function ProgramPage() {
 
   const nextTalk = useMemo(() => {
     const nowMs = currentTime.getTime();
-    const upcoming = talks
-      .filter((t) => t.startTime && new Date(t.startTime).getTime() > nowMs)
-      .sort(
-        (a, b) =>
-          new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),
-      );
-
-    if (upcoming.length > 0) return upcoming[0];
-    if (!currentTalk && talks.length > 0) {
-      return talks.find((t) => t.startTime) || talks[0];
-    }
-    return undefined;
-  }, [talks, currentTime, currentTalk]);
+    return talks
+      .filter((t) => t.startTime && Date.parse(t.startTime) > nowMs)
+      .sort((a, b) => Date.parse(a.startTime!) - Date.parse(b.startTime!))[0];
+  }, [talks, currentTime]);
 
   const talkCountBySection = useMemo(() => {
     const map = new Map<number | string, number>();
@@ -235,11 +223,12 @@ export function ProgramPage() {
             </Select>
           </div>
 
-          <div className="flex gap-1.5 sm:gap-2 flex-wrap pt-2 border-t border-[#1a4d3e]/10">
+          {/* One swipeable row on a phone: a dozen long titles would push the talks off the screen */}
+          <div className="flex gap-1.5 sm:gap-2 overflow-x-auto sm:flex-wrap pt-2 pb-1 border-t border-[#1a4d3e]/10">
             <button
               type="button"
               onClick={() => f.setSectionId(null)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`shrink-0 sm:shrink px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
                 f.sectionId === null
                   ? "bg-[#1a4d3e] text-white shadow-sm"
                   : "bg-white text-[#1a4d3e] border border-[#1a4d3e]/15 hover:bg-[#1a4d3e]/5"
@@ -265,7 +254,7 @@ export function ProgramPage() {
                   key={s.id}
                   type="button"
                   onClick={() => f.setSectionId(s.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 ${
+                  className={`shrink-0 sm:shrink px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 ${
                     isSelected
                       ? "bg-[#1a4d3e] text-white shadow-sm"
                       : "bg-white text-[#1a4d3e] border border-[#1a4d3e]/15 hover:bg-[#1a4d3e]/5"
@@ -275,7 +264,7 @@ export function ProgramPage() {
                     className="size-2 rounded-full shrink-0"
                     style={{ backgroundColor: s.color || "#d4a84b" }}
                   />
-                  <span>{s.title}</span>
+                  <span className="max-w-56 truncate sm:max-w-none sm:whitespace-normal" title={s.title}>{s.title}</span>
                   <span
                     className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
                       isSelected

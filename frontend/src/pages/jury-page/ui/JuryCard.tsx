@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { fmtTime } from "~entities/talk";
 import { toast } from "sonner";
 import {
   Check,
@@ -80,9 +81,10 @@ export function JuryCard({
   const sectionFitScore = aiResult?.sectionFit?.score;
   const annotationMatchScore = aiResult?.annotationMatch?.score;
   const avgAiScore =
-    sectionFitScore !== undefined
-      ? Math.round((sectionFitScore + (annotationMatchScore ?? 85)) / 2)
-      : annotationMatchScore ?? 85;
+    // The annotation is scored only when the talk has a readable document
+    sectionFitScore !== undefined && annotationMatchScore !== undefined
+      ? Math.round((sectionFitScore + annotationMatchScore) / 2)
+      : sectionFitScore ?? annotationMatchScore ?? 0;
 
   const isIT = talk.sectionId === 1 || sectionTitle.toLowerCase().includes("it");
   const isEng = talk.sectionId === 2 || sectionTitle.toLowerCase().includes("инжен");
@@ -314,7 +316,7 @@ export function JuryCard({
               <div className="flex items-center gap-1 font-mono font-medium text-emerald-800">
                 <Calendar className="size-3" />
                 <span>
-                  {new Date(talk.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  {fmtTime(talk.startTime)}
                 </span>
               </div>
             )}

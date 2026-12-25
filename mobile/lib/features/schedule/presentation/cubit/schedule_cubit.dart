@@ -48,6 +48,13 @@ class ScheduleCubit extends Cubit<ScheduleState> {
 
         final sections = sectionsResult.getOrElse((_) => <Section>[]);
         final rooms = roomsResult.getOrElse((_) => <Room>[]);
+
+        // Without talks there is no programme to show: say so instead of an empty list
+        final talksFailure = talksResult.fold((f) => f, (_) => null);
+        if (talksFailure != null) {
+          emit(ScheduleError(message: talksFailure.message));
+          return;
+        }
         final talks = talksResult.getOrElse((_) => <Talk>[]);
 
         final savedTopics = localStorageService.selectedTopics;
@@ -72,17 +79,21 @@ class ScheduleCubit extends Cubit<ScheduleState> {
   Future<void> refresh() async {
     if (state is ScheduleLoaded) {
       final currentState = state as ScheduleLoaded;
-      final talksResult = await getTalks(
-        conferenceId: currentState.conference.id,
-        sectionId: currentState.selectedSectionId,
-      );
+      // Always load every section: the section filter is applied on the device
+      final talksResult = await getTalks(conferenceId: currentState.conference.id);
 
       talksResult.fold(
-        (failure) {},
+        (failure) {
+          // Keep the last loaded programme, but show that it may be out of date
+          if (state is ScheduleLoaded) {
+            emit((state as ScheduleLoaded).copyWith(isBackendOnline: false));
+          }
+        },
         (newTalks) {
           final bookmarkedIds = localStorageService.bookmarkedTalkIds.toSet();
           final savedTopics = localStorageService.selectedTopics;
-          emit(currentState.copyWith(
+          final latest = state is ScheduleLoaded ? state as ScheduleLoaded : currentState;
+          emit(latest.copyWith(
             talks: newTalks,
             preferredTopics: savedTopics,
             bookmarkedTalkIds: bookmarkedIds,

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { fmtTime } from "~entities/talk";
 import { toast } from "sonner";
 import {
   Check,
@@ -403,11 +404,11 @@ export function JuryTalkDetailModal({
                             : "text-rose-800"
                         }`}
                       >
-                        {annotationMatchScore ?? 85}/100
+                        {annotationMatchScore !== undefined ? `${annotationMatchScore}/100` : "—"}
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground leading-relaxed">
-                      {aiResult.annotationMatch?.comment || "Оценка тезисов"}
+                      {aiResult.annotationMatch?.comment || "Не проверялось: нет текста работы"}
                     </p>
                   </div>
                 </div>
@@ -453,12 +454,9 @@ export function JuryTalkDetailModal({
                 <div className="flex items-center gap-1.5 text-emerald-800 font-mono font-bold">
                   <Calendar className="size-3.5 text-emerald-600" />
                   <span>
-                    {new Date(talk.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    {fmtTime(talk.startTime)}
                     {talk.endTime &&
-                      ` – ${new Date(talk.endTime).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}`}
+                      ` – ${fmtTime(talk.endTime)}`}
                   </span>
                 </div>
               )}

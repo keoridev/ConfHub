@@ -135,12 +135,12 @@ class _ServerConnectionDialogState extends State<ServerConnectionDialog> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Подключение к Backend',
+                              'Подключение к серверу',
                               style: AppTypography.titleLarge,
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              isOnline ? 'Онлайн (реальные данные из БД)' : 'Демо-режим (офлайн заглушка)',
+                              isOnline ? 'Сервер на связи' : 'Нет связи с сервером',
                               style: AppTypography.bodySmall.copyWith(
                                 color: isOnline ? AppColors.statusCanMakeIt : AppColors.statusHurry,
                                 fontWeight: FontWeight.w600,

@@ -12,6 +12,7 @@ import {
   Shield,
   ChevronRight,
   Building2,
+  HandCoins,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "~app/lib/utils";
@@ -71,6 +72,7 @@ export function AppNavigation() {
       { to: pathKeys.root, label: "Главная", shortLabel: "Главная", description: "О мероприятии", icon: Building2 },
       { to: pathKeys.program, label: "Программа", shortLabel: "Программа", description: "Расписание и доклады", icon: CalendarDays },
       { to: pathKeys.submission, label: "Подать заявку", shortLabel: "Заявка", description: "Регистрация выступления", icon: FilePenLine },
+      { to: pathKeys.support, label: "Поддержать", shortLabel: "Поддержать", description: "Призовой фонд секций", icon: HandCoins },
     ];
   })();
 

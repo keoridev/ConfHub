@@ -66,7 +66,7 @@ export interface AIValidationResult {
   attemptNo: number;
   result: {
     sectionFit: { score: number; verdict: string; comment: string };
-    annotationMatch: { score: number; verdict: string; comment: string };
+    annotationMatch: { score: number; verdict: string; comment: string } | null;
     issues: Array<{ type: string; severity: string; description: string }>;
     suggestions: string[];
     overallVerdict: string;
@@ -123,7 +123,7 @@ export interface Talk {
     attemptNo: number;
     result: {
       sectionFit: { score: number; verdict: string; comment: string };
-      annotationMatch: { score: number; verdict: string; comment: string };
+      annotationMatch: { score: number; verdict: string; comment: string } | null;
       issues: Array<{ type: string; severity: string; description: string }>;
       suggestions: string[];
       overallVerdict: string;

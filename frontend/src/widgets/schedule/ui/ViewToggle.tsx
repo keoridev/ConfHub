@@ -10,9 +10,10 @@ interface ViewToggleProps {
 
 export function ViewToggle({ mode, onChange }: ViewToggleProps) {
   return (
-    <div className="flex bg-[#f5f3ed] p-1 rounded-xl border border-[#1a4d3e]/20 shadow-sm">
+    <div className="flex w-fit bg-[#f5f3ed] p-1 rounded-xl border border-[#1a4d3e]/20 shadow-sm">
       <button
         type="button"
+        aria-label="Карточки"
         onClick={() => onChange("card")}
         className={cn(
           "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200",
@@ -27,6 +28,7 @@ export function ViewToggle({ mode, onChange }: ViewToggleProps) {
 
       <button
         type="button"
+        aria-label="Список"
         onClick={() => onChange("list")}
         className={cn(
           "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200",

@@ -6,13 +6,12 @@ import {
   CheckCircle2,
   Sparkles,
   AlertCircle,
-  Send,
   School,
   Mail,
   Users,
   Tag,
 } from "lucide-react";
-import { Card, Button, Chip } from "@heroui/react";
+import { Card, Button } from "@heroui/react";
 import type { Talk, User } from "~entities/talk/model/types";
 import { coAuthorLabels } from "~entities/talk/lib/coAuthors";
 
@@ -21,7 +20,7 @@ interface MaterialsAndAiStepProps {
   talk?: Talk;
   user?: User | null;
   file: File | null;
-  setFile: (file: File | null) => void;
+  onPickFile: (file: File | null) => void;
   isDragging: boolean;
   setIsDragging: (val: boolean) => void;
   hasWordDocument: boolean;
@@ -31,11 +30,9 @@ interface MaterialsAndAiStepProps {
   isAiUsed: boolean;
   uploadDocPending: boolean;
   validateTalkPending: boolean;
-  onFileUpload: () => void;
   onValidate: () => void;
   onFinish: () => void;
   onEditSubmission: () => void;
-  onReplaceFile: (newFile: File) => void;
 }
 
 export function MaterialsAndAiStep({
@@ -43,7 +40,7 @@ export function MaterialsAndAiStep({
   talk,
   user,
   file,
-  setFile,
+  onPickFile,
   isDragging,
   setIsDragging,
   hasWordDocument,
@@ -53,11 +50,9 @@ export function MaterialsAndAiStep({
   isAiUsed,
   uploadDocPending,
   validateTalkPending,
-  onFileUpload,
   onValidate,
   onFinish,
   onEditSubmission,
-  onReplaceFile,
 }: MaterialsAndAiStepProps) {
   const aiResult = talk?.aiResult?.result;
 
@@ -66,16 +61,9 @@ export function MaterialsAndAiStep({
       <Card className="border border-[#1a4d3e]/20 bg-white p-4 sm:p-7 md:p-8 rounded-3xl shadow-sm space-y-6 overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#1a4d3e]/10">
           <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-[#1a4d3e] text-white shrink-0">
-                Шаг 2 из 2
-              </span>
-              <h2 className="text-xl sm:text-2xl font-bold text-[#1a4d3e] break-words">
-                Материалы доклада и завершение
-              </h2>
-            </div>
+            <h2 className="text-xl sm:text-2xl font-bold text-[#1a4d3e]">Материалы доклада</h2>
             <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-              Заявка <strong>№{createdTalkId}</strong> зарегистрирована. Вы можете прикрепить файл презентации или отчёта и по желанию запустить AI-проверку.
+              Заявка <strong>№{createdTalkId}</strong> сохранена. Приложите файл, если он готов, и отправьте её жюри.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
@@ -85,11 +73,8 @@ export function MaterialsAndAiStep({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#1a4d3e]/20 hover:bg-[#1a4d3e]/10 text-xs font-bold text-[#1a4d3e] transition-colors cursor-pointer"
             >
               <Edit3 className="size-3.5" />
-              <span>Редактировать данные</span>
+              <span>Изменить данные</span>
             </button>
-            <Chip color="success" variant="soft">
-              Заявка зарегистрирована
-            </Chip>
           </div>
         </div>
 
@@ -151,14 +136,7 @@ export function MaterialsAndAiStep({
         {/* Upload block */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <label className="text-sm font-bold text-[#1a4d3e] flex items-center gap-2">
-              <Presentation className="size-4 text-[#d4a84b]" />
-              Прикрепить материалы (презентация или отчёт) —{" "}
-              <span className="text-xs font-normal text-muted-foreground">необязательно</span>
-            </label>
-            <span className="text-xs text-muted-foreground hidden sm:inline">
-              PDF, DOCX, PPTX до 10 МБ
-            </span>
+            <p className="text-sm font-bold text-[#1a4d3e]">Файл доклада или презентации (по желанию)</p>
           </div>
 
           {!talk?.document ? (
@@ -172,9 +150,9 @@ export function MaterialsAndAiStep({
                 e.preventDefault();
                 setIsDragging(false);
                 const dropped = e.dataTransfer.files?.[0];
-                if (dropped) setFile(dropped);
+                if (dropped) onPickFile(dropped);
               }}
-              className={`border-2 border-dashed rounded-2xl p-8 sm:p-10 text-center transition-all ${
+              className={`border-2 border-dashed focus-within:ring-3 focus-within:ring-[#1a4d3e]/25 rounded-2xl p-8 sm:p-10 text-center transition-all ${
                 isDragging
                   ? "border-[#d4a84b] bg-[#d4a84b]/10"
                   : "border-[#1a4d3e]/20 hover:border-[#1a4d3e]/50 bg-[#f5f3ed]/40"
@@ -183,9 +161,12 @@ export function MaterialsAndAiStep({
               <input
                 type="file"
                 accept=".docx,.doc,.pdf,.pptx,.ppt"
-                className="hidden"
+                className="sr-only"
                 id="file-upload"
-                onChange={(e) => setFile(e.target.files?.[0] || null)}
+                onChange={(e) => {
+                  onPickFile(e.target.files?.[0] || null);
+                  e.target.value = "";
+                }}
               />
               <label htmlFor="file-upload" className="cursor-pointer flex flex-col items-center gap-3">
                 <div className="w-14 h-14 rounded-2xl bg-[#1a4d3e]/10 text-[#1a4d3e] flex items-center justify-center">
@@ -204,41 +185,28 @@ export function MaterialsAndAiStep({
                         ? "Документ Word (DOCX)"
                         : "PDF документ / презентация"}
                     </span>
-                    <span className="inline-block mt-2 text-xs font-semibold text-[#1a4d3e] underline">
-                      Выбрать другой файл
+                    <span className="inline-block mt-2 text-xs font-semibold text-[#1a4d3e]" role="status">
+                      {uploadDocPending ? "Загружаем файл…" : "Файл загружен"}
                     </span>
                   </div>
                 ) : (
                   <div className="space-y-1">
                     <span className="font-bold text-[#1a4d3e] text-base block">
-                      Перетащите презентацию (PDF, PPTX) или документ Word
+                      Выберите файл доклада или презентации
                     </span>
                     <span className="text-xs text-muted-foreground block">
-                      Поддерживаются PDF, DOCX и PPTX до 10 МБ. Если у вас только презентация — прикрепите её сюда.
+                      Word, PowerPoint или PDF до 10 МБ. Файл загрузится сразу. На компьютере его можно перетащить сюда.
                     </span>
                     <span className="inline-block mt-2 text-xs font-semibold px-3 py-1 bg-white rounded-lg border border-[#1a4d3e]/20 text-[#1a4d3e]">
-                      Обзор файлов
+                      Выбрать файл
                     </span>
                   </div>
                 )}
               </label>
-
-              {file && (
-                <div className="mt-4 pt-4 border-t border-[#1a4d3e]/10 flex justify-center">
-                  <Button
-                    className="px-6 py-2.5 bg-[#1a4d3e] hover:bg-[#143d31] text-white font-bold rounded-xl shadow-xs"
-                    isPending={uploadDocPending}
-                    onClick={onFileUpload}
-                  >
-                    <Upload className="size-4 mr-2" />
-                    Загрузить выбранный файл
-                  </Button>
-                </div>
-              )}
             </div>
           ) : (
-            <div className="flex items-center justify-between bg-[#f5f3ed] p-5 rounded-2xl border border-[#1a4d3e]/15">
-              <div className="flex items-center gap-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#f5f3ed] p-4 sm:p-5 rounded-2xl border border-[#1a4d3e]/15">
+              <div className="flex items-center gap-3.5 min-w-0">
                 <div className="p-3 bg-[#1a4d3e] text-[#f5f3ed] rounded-xl">
                   {talk.document.originalName.endsWith(".pptx") ||
                   talk.document.originalName.endsWith(".ppt") ? (
@@ -247,30 +215,28 @@ export function MaterialsAndAiStep({
                     <FileText className="size-6" />
                   )}
                 </div>
-                <div>
-                  <p className="font-bold text-[#1a4d3e]">{talk.document.originalName}</p>
+                <div className="min-w-0">
+                  <p className="font-bold text-[#1a4d3e] break-words">{talk.document.originalName}</p>
                   <p className="text-xs text-muted-foreground">
-                    {(talk.document.sizeBytes / 1024 / 1024).toFixed(2)} МБ • Материалы успешно прикреплены
+                    {uploadDocPending ? "Загружаем новый файл…" : "Файл прикреплён"}
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <Chip color="success" variant="soft">
-                  <CheckCircle2 className="size-4 mr-1" /> Прикреплено
-                </Chip>
                 <label
                   htmlFor="file-reupload"
-                  className="text-xs font-semibold text-[#1a4d3e] hover:underline cursor-pointer ml-2"
+                  className="text-xs font-semibold text-[#1a4d3e] underline underline-offset-4 cursor-pointer focus-within:outline-2 rounded py-1"
                 >
-                  Заменить
+                  Заменить файл
                   <input
                     type="file"
                     accept=".docx,.doc,.pdf,.pptx,.ppt"
-                    className="hidden"
+                    className="sr-only"
                     id="file-reupload"
+                    disabled={uploadDocPending}
                     onChange={(e) => {
-                      const newF = e.target.files?.[0];
-                      if (newF) onReplaceFile(newF);
+                      onPickFile(e.target.files?.[0] || null);
+                      e.target.value = "";
                     }}
                   />
                 </label>
@@ -288,20 +254,20 @@ export function MaterialsAndAiStep({
               </div>
               <div>
                 <h3 className="text-base font-bold text-[#1a4d3e]">
-                  ИИ-экспресс-анализ доклада (1 попытка)
+                  Проверка доклада с помощью ИИ
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Требуется прикреплённый документ Word (.docx / .doc). Доступна ровно 1 попытка предварительной проверки.
+                  Подскажет слабые места до рассмотрения жюри. Нужен файл Word, попытка одна.
                 </p>
               </div>
             </div>
-            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white text-[#1a4d3e] border border-[#d4a84b]/40 shrink-0">
+            <span className="hidden sm:inline text-[11px] font-bold px-2 py-0.5 rounded-full bg-white text-[#1a4d3e] border border-[#d4a84b]/40 shrink-0">
               Необязательно
             </span>
           </div>
 
           {/* Notices regarding Word requirement and 1 attempt limit */}
-          {!isAiUsed && !hasWordDocument && !isWordFileSelected && (
+          {!isAiUsed && !hasWordDocument && !isWordFileSelected && !isNonWordDocumentAttached && !isNonWordFileSelected && (
             <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-50/90 border border-amber-200 text-xs text-amber-900 animate-in fade-in">
               <AlertCircle className="size-4 text-amber-600 shrink-0 mt-0.5" />
               <div className="space-y-0.5">
@@ -375,10 +341,10 @@ export function MaterialsAndAiStep({
                     Качество тезисов
                   </p>
                   <p className="text-xs mt-1 text-muted-foreground">
-                    {aiResult.annotationMatch?.comment || "Оценка содержания тезисов"}
+                    {aiResult.annotationMatch?.comment || "Не проверялось: нет текста работы"}
                   </p>
                   <p className="text-xl font-black mt-2 text-[#1a4d3e]">
-                    {aiResult.annotationMatch?.score ?? 85}/100
+                    {aiResult.annotationMatch ? `${aiResult.annotationMatch.score}/100` : "—"}
                   </p>
                 </div>
               </div>
@@ -431,36 +397,21 @@ export function MaterialsAndAiStep({
               ) : (
                 <>
                   <Sparkles className="size-4 text-[#d4a84b] shrink-0" />
-                  <span className="break-words">Запустить AI-проверку (доступна 1 попытка)</span>
+                  <span className="break-words">Проверить доклад</span>
                 </>
               )}
             </Button>
 
-            <Button
-              className="w-full md:flex-1 min-h-[48px] h-auto py-3 px-3 bg-[#1a4d3e] hover:bg-[#143d31] text-white font-extrabold rounded-xl shadow-xs text-xs sm:text-sm whitespace-normal break-words text-center leading-snug flex items-center justify-center gap-2 cursor-pointer"
-              onClick={onFinish}
-            >
-              <Send className="size-4 text-[#d4a84b] shrink-0" />
-              <span className="break-words">
-                {isAiUsed || aiResult
-                  ? "Завершить и передать в жюри"
-                  : "Отправить на принятие (без AI-анализа)"}
-              </span>
-            </Button>
           </div>
         </div>
 
-        {!talk?.document && !file && (
-          <div className="text-center pt-1">
-            <button
-              type="button"
-              onClick={onFinish}
-              className="text-xs font-semibold text-muted-foreground hover:text-[#1a4d3e] transition-colors underline cursor-pointer"
-            >
-              Отправить заявку только с тезисами (без прикрепления файла и без AI)
-            </button>
-          </div>
-        )}
+        <Button
+          className="w-full min-h-[48px] h-auto py-3 px-4 bg-[#1a4d3e] hover:bg-[#143d31] text-white font-bold rounded-xl text-base whitespace-normal cursor-pointer"
+          isDisabled={uploadDocPending || validateTalkPending}
+          onClick={onFinish}
+        >
+          {talk?.document ? "Отправить жюри" : "Отправить жюри без файла"}
+        </Button>
       </Card>
     </div>
   );

@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { Card } from "@heroui/react";
 import { SECTIONS_CONFIG } from "~shared/lib";
+import { isPast } from "../model/dates";
 
 export function EventOverview() {
   const timelineSteps = [
@@ -14,38 +15,45 @@ export function EventOverview() {
       date: "До 10 ноября 2026",
       title: "Приём тезисов и материалов",
       desc: "Электронная регистрация участников, загрузка файлов Word (.docx) и предварительный анализ соответствия секции.",
-      badge: "Текущий этап",
-      active: true,
+      badge: "Приём заявок",
+      until: "2026-11-10T00:00:00+06:00",
     },
     {
       date: "10 – 12 ноября 2026",
       title: "Экспертиза комиссии жюри",
       desc: "Научное рецензирование докладов ведущими учёными, утверждение статуса и распределение по секциям и аудиториям МУИТ.",
       badge: "Оценка жюри",
-      active: false,
+      from: "2026-11-10T00:00:00+06:00",
+      until: "2026-11-13T00:00:00+06:00",
     },
     {
       date: "10 ноября 2026, 09:00",
       title: "Торжественное открытие",
       desc: "Открытие XVIII Международной конференции в МУИТ ко Дню науки, пленарное заседание с участием Министерства.",
       badge: "Старт форума",
-      active: false,
+      from: "2026-11-10T09:00:00+06:00",
+      until: "2026-11-11T00:00:00+06:00",
     },
     {
       date: "11 – 17 ноября 2026",
       title: "Секционные заседания",
       desc: "Очные и онлайн-защиты научных докладов по секциям IT, Инженерии и Экологии, научные дискуссии и презентации.",
       badge: "Защита работ",
-      active: false,
+      from: "2026-11-11T00:00:00+06:00",
+      until: "2026-11-18T00:00:00+06:00",
     },
     {
       date: "18 ноября 2026",
       title: "Финал и награждение",
       desc: "Подведение итогов конкурса научных докладов студентов и молодых учёных, вручение дипломов ко Дню науки.",
       badge: "День науки",
-      active: false,
+      from: "2026-11-18T00:00:00+06:00",
+      until: "2026-11-19T00:00:00+06:00",
     },
   ];
+
+  const isActive = (step: { from?: string; until: string }) =>
+    (!step.from || isPast(step.from)) && !isPast(step.until);
 
   const sectionsList = SECTIONS_CONFIG;
 
@@ -110,7 +118,7 @@ export function EventOverview() {
             <Card
               key={idx}
               className={`p-4 sm:p-5 rounded-2xl border transition-all flex flex-col justify-between gap-3 ${
-                step.active
+                isActive(step)
                   ? "bg-white border-[#1a4d3e] shadow-md ring-2 ring-[#1a4d3e]/10"
                   : "bg-white/80 border-[#1a4d3e]/15 hover:border-[#1a4d3e]/30 shadow-xs"
               }`}
@@ -122,12 +130,12 @@ export function EventOverview() {
                   </span>
                   <span
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                      step.active
+                      isActive(step)
                         ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
                         : "bg-[#f5f3ed] text-[#1a4d3e]/70 border border-[#1a4d3e]/10"
                     }`}
                   >
-                    {step.badge}
+                    {isPast(step.until) ? "Завершено" : isActive(step) ? "Текущий этап" : step.badge}
                   </span>
                 </div>
                 <h4 className="text-xs font-black uppercase tracking-wider text-[#d4a84b]">

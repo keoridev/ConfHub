@@ -1,3 +1,4 @@
+import { formatBishkekTime } from "~shared/lib/bishkekTime";
 import { Talk } from "../model/types";
 
 export const fmtTime = (iso: string | undefined | null): string => {
@@ -9,7 +10,7 @@ export const fmtTime = (iso: string | undefined | null): string => {
     return "—";
   }
   
-  return date.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+  return formatBishkekTime(date);
 };
 
 export const isLiveNow = (talk: Pick<Talk, "startTime" | "endTime">): boolean => {

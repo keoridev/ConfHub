@@ -33,8 +33,9 @@ class TimeBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = currentTime ?? DateTime.now();
+    final clock = DateFormatter.toBishkek(now);
     final timeStr =
-        '${now.hour.toString().padLeft(2, "0")}:${now.minute.toString().padLeft(2, "0")}:${now.second.toString().padLeft(2, "0")}';
+        '${clock.hour.toString().padLeft(2, "0")}:${clock.minute.toString().padLeft(2, "0")}:${clock.second.toString().padLeft(2, "0")}';
 
     TalkTimeStatus? activeStatus;
     if (activeTalk != null) {
@@ -94,7 +95,7 @@ class TimeBanner extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      'Сейчас: $timeStr',
+                      'Бишкек: $timeStr',
                       style: AppTypography.monoTime.copyWith(
                         color: Colors.white,
                         fontSize: 12,
@@ -132,7 +133,7 @@ class TimeBanner extends StatelessWidget {
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        isBackendOnline ? 'Backend Online' : 'Офлайн (Демо)',
+                        isBackendOnline ? 'На связи' : 'Нет связи',
                         style: AppTypography.labelSmall.copyWith(
                           color: isBackendOnline ? AppColors.accent : Colors.amberAccent,
                           fontWeight: FontWeight.w700,
@@ -249,7 +250,9 @@ class TimeBanner extends StatelessWidget {
                                       child: Text(
                                         activeStatus.urgency == TalkUrgency.live
                                             ? 'В ЭФИРЕ ПРЯМО СЕЙЧАС'
-                                            : 'БЛИЖАЙШИЙ ДОКЛАД',
+                                            : activeStatus.urgency == TalkUrgency.finished
+                                                ? 'ПОСЛЕДНИЙ ДОКЛАД'
+                                                : 'БЛИЖАЙШИЙ ДОКЛАД',
                                         style: AppTypography.labelSmall.copyWith(
                                           color: AppColors.primaryDark,
                                           fontSize: 10,

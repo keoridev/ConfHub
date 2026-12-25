@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -19,7 +20,9 @@ import (
 	"confapp/internal/models"
 )
 
-const maxDonationLogoSize = 2 * 1024 * 1024 // 2 MB
+const maxDonationLogoSize = 2 * 1024 * 1024 // 2 MB, sponsor logos and the payment QR
+
+const donationQRDir = "donation-qr"
 
 // Simple per-IP sliding window limiter to prevent public donation/upload spam.
 var donationLimiter = struct {
@@ -51,6 +54,74 @@ func allowDonationFromIP(ip string) bool {
 	}
 	donationLimiter.requests[ip] = append(kept, now)
 	return true
+}
+
+// saveDonationImage stores an optional PNG/JPG/WEBP form file under UploadDir/dir and returns
+// its relative path ("" when the field is absent). On failure it writes the error response.
+func (h *Handler) saveDonationImage(c *gin.Context, field, dir string) (string, bool) {
+	fileHeader, err := c.FormFile(field)
+	if err != nil || fileHeader == nil {
+		return "", true
+	}
+	if fileHeader.Size > maxDonationLogoSize {
+		mw.WriteError(c, http.StatusRequestEntityTooLarge, "IMAGE_TOO_LARGE", "изображение слишком большое (макс. 2 МБ)")
+		return "", false
+	}
+	f, err := fileHeader.Open()
+	if err != nil {
+		mw.WriteError(c, http.StatusBadRequest, "IMAGE_READ_ERROR", "не удалось прочитать изображение")
+		return "", false
+	}
+	defer f.Close()
+
+	data, err := io.ReadAll(io.LimitReader(f, maxDonationLogoSize+1))
+	if err != nil {
+		mw.WriteError(c, http.StatusBadRequest, "IMAGE_READ_ERROR", "не удалось прочитать изображение")
+		return "", false
+	}
+	if len(data) > maxDonationLogoSize {
+		mw.WriteError(c, http.StatusRequestEntityTooLarge, "IMAGE_TOO_LARGE", "изображение слишком большое (макс. 2 МБ)")
+		return "", false
+	}
+
+	var ext string
+	switch http.DetectContentType(data) {
+	case "image/png":
+		ext = ".png"
+	case "image/jpeg":
+		ext = ".jpg"
+	case "image/webp":
+		ext = ".webp"
+	default:
+		mw.WriteError(c, http.StatusUnsupportedMediaType, "UNSUPPORTED_IMAGE", "поддерживаются только изображения PNG, JPG или WEBP")
+		return "", false
+	}
+
+	if err := os.MkdirAll(filepath.Join(h.cfg.UploadDir, dir), 0755); err != nil {
+		h.logger.Error("mkdir failed", "dir", dir, "error", err)
+		mw.WriteError(c, http.StatusInternalServerError, "INTERNAL", "не удалось сохранить изображение")
+		return "", false
+	}
+	name, err := randomHex(16)
+	if err != nil {
+		mw.WriteError(c, http.StatusInternalServerError, "INTERNAL", "не удалось сохранить изображение")
+		return "", false
+	}
+	rel := filepath.Join(dir, name+ext)
+	if err := os.WriteFile(filepath.Join(h.cfg.UploadDir, rel), data, 0644); err != nil {
+		h.logger.Error("write image failed", "dir", dir, "error", err)
+		mw.WriteError(c, http.StatusInternalServerError, "INTERNAL", "не удалось сохранить изображение")
+		return "", false
+	}
+	return filepath.ToSlash(rel), true
+}
+
+func randomHex(n int) (string, error) {
+	b := make([]byte, n)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(b), nil
 }
 
 // ── Public Donation Routes ───────────────────
@@ -92,7 +163,10 @@ func (h *Handler) CreateDonation(c *gin.Context) {
 		paymentMethod    string
 		paymentReference string
 		message          string
-		isAnonymous      bool
+		publish          bool
+		acceptOffer      bool
+		consentData      bool
+		termsVersion     string
 		logoStored       *string
 	)
 
@@ -111,66 +185,20 @@ func (h *Handler) CreateDonation(c *gin.Context) {
 		paymentMethod = c.PostForm("paymentMethod")
 		paymentReference = c.PostForm("paymentReference")
 		message = c.PostForm("message")
-		isAnonymous = c.PostForm("isAnonymous") == "true" || c.PostForm("isAnonymous") == "1"
+		publish = c.PostForm("consentPublish") == "true"
+		acceptOffer = c.PostForm("acceptOffer") == "true"
+		consentData = c.PostForm("consentData") == "true"
+		termsVersion = c.PostForm("termsVersion")
 
 		// Optional logo file upload
-		if fileHeader, err := c.FormFile("logo"); err == nil && fileHeader != nil && !isAnonymous {
-			if fileHeader.Size > maxDonationLogoSize {
-				mw.WriteError(c, http.StatusRequestEntityTooLarge, "LOGO_TOO_LARGE", "логотип слишком большой (макс. 2 МБ)")
+		if publish && acceptOffer && consentData {
+			stored, ok := h.saveDonationImage(c, "logo", "donation-logos")
+			if !ok {
 				return
 			}
-			f, err := fileHeader.Open()
-			if err != nil {
-				mw.WriteError(c, http.StatusBadRequest, "LOGO_READ_ERROR", "не удалось прочитать файл логотипа")
-				return
+			if stored != "" {
+				logoStored = &stored
 			}
-			defer f.Close()
-
-			data, err := io.ReadAll(io.LimitReader(f, maxDonationLogoSize+1))
-			if err != nil {
-				mw.WriteError(c, http.StatusBadRequest, "LOGO_READ_ERROR", "ошибка чтения файла логотипа")
-				return
-			}
-			if len(data) > maxDonationLogoSize {
-				mw.WriteError(c, http.StatusRequestEntityTooLarge, "LOGO_TOO_LARGE", "логотип слишком большой (макс. 2 МБ)")
-				return
-			}
-
-			detected := http.DetectContentType(data)
-			var ext string
-			switch detected {
-			case "image/png":
-				ext = ".png"
-			case "image/jpeg":
-				ext = ".jpg"
-			case "image/webp":
-				ext = ".webp"
-			default:
-				mw.WriteError(c, http.StatusUnsupportedMediaType, "UNSUPPORTED_LOGO", "поддерживаются только изображения PNG, JPG или WEBP")
-				return
-			}
-
-			logoDir := filepath.Join(h.cfg.UploadDir, "donation-logos")
-			if err := os.MkdirAll(logoDir, 0755); err != nil {
-				h.logger.Error("mkdir donation-logos failed", "error", err)
-				mw.WriteError(c, http.StatusInternalServerError, "INTERNAL", "не удалось сохранить логотип")
-				return
-			}
-
-			randBytes := make([]byte, 16)
-			if _, err := rand.Read(randBytes); err != nil {
-				mw.WriteError(c, http.StatusInternalServerError, "INTERNAL", "ошибка генерации имени файла")
-				return
-			}
-			relName := filepath.Join("donation-logos", hex.EncodeToString(randBytes)+ext)
-			fullPath := filepath.Join(h.cfg.UploadDir, relName)
-			if err := os.WriteFile(fullPath, data, 0644); err != nil {
-				h.logger.Error("write donation logo failed", "error", err)
-				mw.WriteError(c, http.StatusInternalServerError, "INTERNAL", "не удалось сохранить логотип")
-				return
-			}
-			stored := filepath.ToSlash(relName)
-			logoStored = &stored
 		}
 	} else {
 		var req struct {
@@ -183,7 +211,10 @@ func (h *Handler) CreateDonation(c *gin.Context) {
 			PaymentMethod    string `json:"paymentMethod"`
 			PaymentReference string `json:"paymentReference"`
 			Message          string `json:"message"`
-			IsAnonymous      bool   `json:"isAnonymous"`
+			ConsentPublish   bool   `json:"consentPublish"`
+			AcceptOffer      bool   `json:"acceptOffer"`
+			ConsentData      bool   `json:"consentData"`
+			TermsVersion     string `json:"termsVersion"`
 		}
 		if err := c.ShouldBindJSON(&req); err != nil {
 			mw.WriteError(c, http.StatusBadRequest, "INVALID_JSON", "неверный формат запроса")
@@ -198,8 +229,12 @@ func (h *Handler) CreateDonation(c *gin.Context) {
 		paymentMethod = req.PaymentMethod
 		paymentReference = req.PaymentReference
 		message = req.Message
-		isAnonymous = req.IsAnonymous
+		publish = req.ConsentPublish
+		acceptOffer = req.AcceptOffer
+		consentData = req.ConsentData
+		termsVersion = req.TermsVersion
 	}
+	isAnonymous := !publish
 
 	cleanupLogo := func() {
 		if logoStored != nil && *logoStored != "" {
@@ -212,7 +247,7 @@ func (h *Handler) CreateDonation(c *gin.Context) {
 		mw.WriteError(c, http.StatusBadRequest, "INVALID_SECTION", "выберите секцию")
 		return
 	}
-	exists, err := h.db.SectionExists(c.Request.Context(), sectionID)
+	settings, exists, err := h.db.GetSectionDonationSettings(c.Request.Context(), sectionID)
 	if err != nil {
 		cleanupLogo()
 		mw.WriteError(c, http.StatusInternalServerError, "DB_ERROR", "ошибка проверки секции")
@@ -221,6 +256,21 @@ func (h *Handler) CreateDonation(c *gin.Context) {
 	if !exists {
 		cleanupLogo()
 		mw.WriteError(c, http.StatusNotFound, "SECTION_NOT_FOUND", "секция не найдена")
+		return
+	}
+	if !settings.Accepting() {
+		cleanupLogo()
+		mw.WriteError(c, http.StatusConflict, "DONATIONS_CLOSED", "сейчас взносы не принимаются")
+		return
+	}
+	if !acceptOffer || !consentData {
+		cleanupLogo()
+		mw.WriteError(c, http.StatusBadRequest, "CONSENT_REQUIRED", "примите оферту и дайте согласие на обработку данных")
+		return
+	}
+	if termsVersion != settings.CurrentTermsVersion() {
+		cleanupLogo()
+		mw.WriteError(c, http.StatusConflict, "TERMS_CHANGED", "условия обновились, обновите страницу и прочитайте их ещё раз")
 		return
 	}
 
@@ -236,7 +286,7 @@ func (h *Handler) CreateDonation(c *gin.Context) {
 			donorName = "Анонимный спонсор"
 		} else {
 			cleanupLogo()
-			mw.WriteError(c, http.StatusBadRequest, "INVALID_NAME", "укажите ваше имя или отметьте «Анонимно»")
+			mw.WriteError(c, http.StatusBadRequest, "INVALID_NAME", "укажите имя, чтобы показать его на сайте")
 			return
 		}
 	}
@@ -299,7 +349,24 @@ func (h *Handler) CreateDonation(c *gin.Context) {
 		return
 	}
 
+	trackToken, err := randomHex(24)
+	if err != nil {
+		cleanupLogo()
+		mw.WriteError(c, http.StatusInternalServerError, "INTERNAL", "не удалось сохранить заявку на донат")
+		return
+	}
+
+	now := time.Now().UTC()
+	var publishedAt *time.Time
+	if publish {
+		publishedAt = &now
+	}
 	donation := &models.Donation{
+		TermsVersion:     &termsVersion,
+		OfferAcceptedAt:  &now,
+		DataConsentAt:    &now,
+		PublishConsentAt: publishedAt,
+		TrackToken:       trackToken,
 		SectionID:        sectionID,
 		DonorName:        donorName,
 		DonorRole:        donorRolePtr,
@@ -323,6 +390,78 @@ func (h *Handler) CreateDonation(c *gin.Context) {
 	}
 
 	mw.WriteJSON(c, http.StatusCreated, donation)
+}
+
+// TrackDonation lets a donor see the state of their own contribution by its secret token.
+func (h *Handler) TrackDonation(c *gin.Context) {
+	d, err := h.db.GetTrackedDonation(c.Request.Context(), c.Param("token"))
+	if err != nil {
+		h.logger.Error("track donation failed", "error", err)
+		mw.WriteError(c, http.StatusInternalServerError, "DB_ERROR", "не удалось загрузить взнос")
+		return
+	}
+	if d == nil {
+		mw.WriteError(c, http.StatusNotFound, "NOT_FOUND", "взнос не найден")
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	mw.WriteJSON(c, http.StatusOK, d)
+}
+
+// ReportDonationPaid records that the donor has sent the money. It never confirms the donation:
+// only an admin does that after checking the account.
+func (h *Handler) ReportDonationPaid(c *gin.Context) {
+	var req struct {
+		PaymentMethod    string `json:"paymentMethod"`
+		PaymentReference string `json:"paymentReference"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		mw.WriteError(c, http.StatusBadRequest, "INVALID_JSON", "неверный формат запроса")
+		return
+	}
+	switch req.PaymentMethod {
+	case "elqr", "mbank", "odengi", "card", "cash":
+	default:
+		mw.WriteError(c, http.StatusBadRequest, "INVALID_METHOD", "неизвестный способ оплаты")
+		return
+	}
+	ref := strings.TrimSpace(req.PaymentReference)
+	if utf8.RuneCountInString(ref) > 120 {
+		mw.WriteError(c, http.StatusBadRequest, "INVALID_REF", "номер чека не должен превышать 120 символов")
+		return
+	}
+
+	token := c.Param("token")
+	updated, err := h.db.ReportDonationPaid(c.Request.Context(), token, req.PaymentMethod, ref)
+	if err != nil {
+		h.logger.Error("report donation paid failed", "error", err)
+		mw.WriteError(c, http.StatusInternalServerError, "DB_ERROR", "не удалось сохранить отметку о переводе")
+		return
+	}
+	if !updated {
+		mw.WriteError(c, http.StatusConflict, "NOT_PENDING", "взнос не найден или уже проверен")
+		return
+	}
+	h.TrackDonation(c)
+}
+
+var donationQRName = regexp.MustCompile(`^[0-9a-f]{32}\.(png|jpg|webp)$`)
+
+// GetDonationQR serves the payment QR picture uploaded by an admin.
+func (h *Handler) GetDonationQR(c *gin.Context) {
+	name := c.Param("name")
+	if !donationQRName.MatchString(name) {
+		mw.WriteError(c, http.StatusNotFound, "NOT_FOUND", "QR-код не найден")
+		return
+	}
+	data, err := os.ReadFile(filepath.Join(h.cfg.UploadDir, donationQRDir, name))
+	if err != nil {
+		mw.WriteError(c, http.StatusNotFound, "NOT_FOUND", "QR-код не найден")
+		return
+	}
+	c.Header("X-Content-Type-Options", "nosniff")
+	c.Header("Cache-Control", "public, max-age=86400")
+	c.Data(http.StatusOK, http.DetectContentType(data), data)
 }
 
 // GetDonationLogo serves an uploaded sponsor logo safely.
@@ -398,7 +537,7 @@ func (h *Handler) AdminListDonations(c *gin.Context) {
 		}
 	}
 
-	list, err := h.db.ListAdminDonations(c.Request.Context(), confID, statusFilter, sectionID)
+	list, err := h.db.ListAdminDonations(c.Request.Context(), confID, statusFilter, sectionID, 300)
 	if err != nil {
 		h.logger.Error("admin list donations failed", "error", err)
 		mw.WriteError(c, http.StatusInternalServerError, "DB_ERROR", "не удалось получить список донатов")
@@ -407,62 +546,18 @@ func (h *Handler) AdminListDonations(c *gin.Context) {
 	mw.WriteJSON(c, http.StatusOK, list)
 }
 
-func (h *Handler) AdminUpdateDonationStatus(c *gin.Context) {
-	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
-	if err != nil || id <= 0 {
-		mw.WriteError(c, http.StatusBadRequest, "INVALID_ID", "неверный ID доната")
+// AdminUploadDonationQR stores a QR picture and returns its URL. It is shown to donors only
+// after the admin saves the settings with this URL.
+func (h *Handler) AdminUploadDonationQR(c *gin.Context) {
+	stored, ok := h.saveDonationImage(c, "qr", donationQRDir)
+	if !ok {
 		return
 	}
-
-	var req struct {
-		Status string `json:"status"`
-	}
-	if err := c.ShouldBindJSON(&req); err != nil {
-		mw.WriteError(c, http.StatusBadRequest, "INVALID_JSON", "неверный формат запроса")
+	if stored == "" {
+		mw.WriteError(c, http.StatusBadRequest, "NO_FILE", "выберите картинку с QR-кодом")
 		return
 	}
-
-	if req.Status != "pending" && req.Status != "confirmed" && req.Status != "rejected" {
-		mw.WriteError(c, http.StatusBadRequest, "INVALID_STATUS", "допустимые статусы: pending, confirmed, rejected")
-		return
-	}
-
-	updated, err := h.db.UpdateDonationStatus(c.Request.Context(), id, req.Status)
-	if err != nil {
-		h.logger.Error("update donation status failed", "error", err)
-		mw.WriteError(c, http.StatusInternalServerError, "DB_ERROR", "не удалось обновить статус")
-		return
-	}
-	if !updated {
-		mw.WriteError(c, http.StatusNotFound, "NOT_FOUND", "донат не найден")
-		return
-	}
-
-	mw.WriteJSON(c, http.StatusOK, gin.H{"id": id, "status": req.Status})
-}
-
-func (h *Handler) AdminDeleteDonation(c *gin.Context) {
-	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
-	if err != nil || id <= 0 {
-		mw.WriteError(c, http.StatusBadRequest, "INVALID_ID", "неверный ID доната")
-		return
-	}
-
-	storedLogo, deleted, err := h.db.DeleteDonation(c.Request.Context(), id)
-	if err != nil {
-		h.logger.Error("delete donation failed", "error", err)
-		mw.WriteError(c, http.StatusInternalServerError, "DB_ERROR", "не удалось удалить донат")
-		return
-	}
-	if !deleted {
-		mw.WriteError(c, http.StatusNotFound, "NOT_FOUND", "донат не найден")
-		return
-	}
-	if storedLogo != "" {
-		_ = os.Remove(filepath.Join(h.cfg.UploadDir, filepath.FromSlash(storedLogo)))
-	}
-
-	mw.WriteJSON(c, http.StatusOK, gin.H{"deleted": true})
+	mw.WriteJSON(c, http.StatusCreated, gin.H{"url": models.DonationQRPath + filepath.Base(stored)})
 }
 
 func (h *Handler) AdminUpdateDonationSettings(c *gin.Context) {
@@ -481,7 +576,7 @@ func (h *Handler) AdminUpdateDonationSettings(c *gin.Context) {
 		return
 	}
 
-	updated, err := h.db.UpdateConferenceDonationSettings(c.Request.Context(), confID, &req)
+	updated, err := h.db.UpdateConferenceDonationSettings(c.Request.Context(), confID, &req, actorOf(c))
 	if err != nil {
 		h.logger.Error("update donation settings failed", "error", err)
 		mw.WriteError(c, http.StatusInternalServerError, "DB_ERROR", "не удалось сохранить настройки донатов")
