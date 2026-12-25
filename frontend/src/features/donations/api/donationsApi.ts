@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+export { apiError as apiErrorMessage } from "~shared/lib/apiError";
 import { apiClient } from "~shared/lib/api/client";
 
 export type PaymentMethod = "elqr" | "mbank" | "odengi" | "card" | "cash";
@@ -250,13 +251,6 @@ export function availablePaymentMethods(s: DonationSettings): PaymentMethod[] {
 }
 
 export const donationCode = (id: number) => `DON-${id}`;
-
-export function apiErrorMessage(err: unknown, fallback: string): string {
-  return (
-    (err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error
-      ?.message || fallback
-  );
-}
 
 export function useAdminDonationsQuery(status?: string, sectionId?: number) {
   return useQuery({

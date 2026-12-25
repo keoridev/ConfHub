@@ -1,294 +1,257 @@
+import { BellRing, Columns3, List, Search, X } from "lucide-react";
+import { formatDayLabel, formatPeriod, useConferencePage } from "~entities/conference";
+import { useSectionsQuery, useTalksQuery } from "~entities/talk/api/queries";
+import { useRemindersQuery } from "~features/talk-reminder";
+import { getSectionMeta, sectionInk, talksCount, useNow } from "~shared/lib";
 import { roomLabel } from "~shared/lib/roomLabel";
-import { formatBishkekTime } from "~shared/lib/bishkekTime";
-import { useState, useEffect, useMemo } from "react";
-import {
-  Search,
-  Sparkles,
-  AlertTriangle,
-  CalendarDays,
-  BookOpen,
-  Clock,
-} from "lucide-react";
-import { Card, Input, InputGroup, ListBox, Select } from "@heroui/react";
-
-import { CurrentTalkCard } from "~widgets/schedule/ui/CurrentTalk";
-import { ScheduleList } from "~widgets/schedule/ui/ScheduleList";
-import { ViewToggle } from "~widgets/schedule/ui/ViewToggle";
-
-import { useTalkFilters } from "~features/filter-talk/model/useTalkFilters";
-import { useTalksQuery, useSectionsQuery } from "~entities/talk/api/queries";
-import { mockSections } from "~shared/mocks/schedule";
+import { useMemo } from "react";
+import { useProgram } from "./model/useProgram";
+import { ProgramFeed } from "./ui/ProgramFeed";
+import { ProgramGrid } from "~widgets/schedule/ui/ProgramGrid";
 
 export function ProgramPage() {
-  const { data: talks = [], isLoading, isError } = useTalksQuery();
-  const { data: serverSections = [] } = useSectionsQuery();
-  const sections = serverSections.length > 0 ? serverSections : mockSections;
-  const f = useTalkFilters(talks);
-  const [viewMode, setViewMode] = useState<"card" | "list">("list");
+  const { page } = useConferencePage();
+  const { data: talks = [], isLoading, isError, refetch } = useTalksQuery();
+  const { data: sections = [] } = useSectionsQuery();
+  const reminders = useRemindersQuery();
+  const now = useNow(30_000);
+  const p = useProgram(talks, reminders);
 
-  const [currentTime, setCurrentTime] = useState(() => new Date());
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentTime(new Date());
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const timeString = formatBishkekTime(currentTime, true);
-
-  const halls = useMemo(
+  const rooms = useMemo(
     () =>
-      [
-        ...new Set(talks.map((t) => t.room?.name).filter(Boolean)),
-      ].sort() as string[],
-    [talks],
+      ([...new Set(talks.map((t) => t.room?.name).filter(Boolean))] as string[]).sort((a, b) =>
+        a.localeCompare(b, "ru", { numeric: true })
+      ),
+    [talks]
   );
-
-  const currentTalk = useMemo(() => {
-    const nowMs = currentTime.getTime();
-    return talks.find((talk) => {
-      if (!talk.startTime || !talk.endTime) return false;
-      const start = new Date(talk.startTime).getTime();
-      const end = new Date(talk.endTime).getTime();
-      return nowMs >= start && nowMs <= end;
-    });
-  }, [talks, currentTime]);
-
-  const nextTalk = useMemo(() => {
-    const nowMs = currentTime.getTime();
-    return talks
-      .filter((t) => t.startTime && Date.parse(t.startTime) > nowMs)
-      .sort((a, b) => Date.parse(a.startTime!) - Date.parse(b.startTime!))[0];
-  }, [talks, currentTime]);
-
-  const talkCountBySection = useMemo(() => {
-    const map = new Map<number | string, number>();
-    talks.forEach((t) => {
-      const secId = t.sectionId ?? t.section?.id;
-      if (secId !== undefined) {
-        map.set(secId, (map.get(secId) || 0) + 1);
-      }
-    });
-    return map;
-  }, [talks]);
-
-  if (isError) {
-    return (
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 flex items-center justify-center">
-        <Card className="max-w-md p-8 text-center bg-white border-[#1a4d3e]/15 shadow-sm rounded-2xl">
-          <div className="size-16 mx-auto mb-4 rounded-full bg-danger/10 flex items-center justify-center">
-            <AlertTriangle className="size-8 text-danger" />
-          </div>
-          <h2 className="text-xl font-bold mb-2 text-[#1a4d3e]">
-            Не удалось загрузить программу
-          </h2>
-          <p className="text-muted-foreground text-sm">
-            Попробуйте обновить страницу
-          </p>
-        </Card>
-      </div>
-    );
-  }
+  const shownSections = sections.filter((s) => p.sectionCounts.has(String(s.id)) || p.section === String(s.id));
+  const chosenSection = sections.find((s) => String(s.id) === p.section);
+  const found = p.timed.length + p.untimed.length;
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6 sm:space-y-8">
-      {/* Page Header */}
-      <div className="bg-gradient-to-br from-[#1a4d3e] to-[#123528] rounded-3xl p-5 sm:p-8 text-white shadow-lg space-y-4 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-[#d4a84b]/10 rounded-full blur-3xl pointer-events-none" />
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-16">
+      <h1 className="font-display font-semibold text-4xl sm:text-5xl tracking-[-0.03em] text-brand">Программа</h1>
+      <p className="mt-3 text-brand/85 sm:text-lg">
+        {formatPeriod(page.startsOn, page.endsOn)}, {page.city}. Время бишкекское.
+      </p>
 
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs font-bold text-[#e6c16c] uppercase tracking-wider border border-white/15">
-            <CalendarDays className="size-3.5 text-[#d4a84b]" />
-            <span>МУИТ • 10–18 НОЯБРЯ 2026</span>
-          </div>
-
-          <div className="flex items-center gap-2 text-xs text-white/80 bg-white/10 px-3 py-1.5 rounded-xl border border-white/15">
-            <Clock className="size-3.5 text-[#d4a84b]" />
-            <span>
-              Бишкек:{" "}
-              <strong className="font-mono text-white">{timeString}</strong>
+      {/* Search and days: what people change most often */}
+      <div className="mt-7 flex flex-col lg:flex-row gap-3">
+        <label className="relative flex-1">
+          <span className="sr-only">Поиск докладов</span>
+          <Search aria-hidden className="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-brand/70 pointer-events-none" />
+          <input
+            type="search"
+            value={p.q}
+            onChange={(e) => p.set("q", e.target.value)}
+            placeholder="Тема, автор, вуз или ключевое слово"
+            className="w-full h-12 pl-12 pr-4 rounded-xl bg-white border-[1.5px] border-brand/25 text-brand placeholder:text-brand/65 focus:outline-none focus:border-brand focus:ring-4 focus:ring-brand/12"
+          />
+        </label>
+        <div className="flex gap-3">
+          {rooms.length > 1 && (
+            <select
+              aria-label="Аудитория"
+              value={p.room}
+              onChange={(e) => p.set("room", e.target.value)}
+              className="flex-1 lg:w-48 min-w-0 h-12 px-3 rounded-xl bg-white border-[1.5px] border-brand/25 text-brand font-medium cursor-pointer"
+            >
+              <option value="">Все аудитории</option>
+              {rooms.map((r) => (
+                <option key={r} value={r}>
+                  {roomLabel(r)}
+                </option>
+              ))}
+            </select>
+          )}
+          <button
+            type="button"
+            aria-pressed={p.mine}
+            onClick={() => p.set("mine", p.mine ? "" : "1")}
+            className={`h-12 px-4 rounded-xl border-[1.5px] font-semibold flex items-center gap-2 cursor-pointer transition-colors ${
+              p.mine ? "bg-gold border-gold text-brand-deep" : "bg-white border-brand/25 text-brand hover:border-brand"
+            }`}
+          >
+            <BellRing aria-hidden className="size-5" />
+            <span className="whitespace-nowrap">
+              Мои<span className="hidden sm:inline"> доклады</span>
+              {reminders.size > 0 && ` (${reminders.size})`}
             </span>
-          </div>
-        </div>
-
-        <div className="relative z-10 space-y-2">
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-white">
-            Программа конференции и каталог докладов
-          </h1>
-          <p className="hidden sm:block text-sm text-white/80 max-w-2xl leading-relaxed">
-            XVIII Международная научно-практическая конференция-конкурс научных
-            докладов «Инновационные технологии и передовые решения». Расписание
-            секционных защит и поиск материалов.
-          </p>
-        </div>
-
-        <div className="relative z-10 hidden sm:flex pt-2 flex-wrap items-center gap-3 text-xs">
-          <div className="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 flex items-center gap-2 font-medium">
-            <BookOpen className="size-3.5 text-[#d4a84b]" />
-            <span>
-              Всего докладов в базе:{" "}
-              <strong className="text-white">{talks.length}</strong>
-            </span>
-          </div>
-          <div className="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 flex items-center gap-2 font-medium">
-            <span>
-              Аудиторий/залов:{" "}
-              <strong className="text-white">{halls.length}</strong>
-            </span>
-          </div>
+          </button>
         </div>
       </div>
 
-      {/* Live & Upcoming Talk Highlights */}
-      {(currentTalk || nextTalk) && (
-        <div className="space-y-3">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#80601a]">
-            <Sparkles className="size-3.5" />
-            <span>Прямой эфир и ближайшие выступления</span>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {currentTalk && (
-              <CurrentTalkCard
-                talk={currentTalk}
-                variant="current"
-                hallName={currentTalk.room?.name || "Главный зал МУИТ"}
-                now={currentTime}
-              />
-            )}
-            {nextTalk && (
-              <CurrentTalkCard
-                talk={nextTalk}
-                variant="next"
-                hallName={nextTalk.room?.name || "Ауд. 305"}
-                now={currentTime}
-              />
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Search and Filters Bar */}
-      <div className="space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-2 border-b border-[#1a4d3e]/10">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-black text-[#1a4d3e] tracking-tight">
-              Список выступлений и статей
-            </h2>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-              Используйте поиск по теме, автору или выберите направление
-            </p>
-          </div>
-          <ViewToggle mode={viewMode} onChange={setViewMode} />
-        </div>
-
-        <div className="bg-white rounded-3xl border border-[#1a4d3e]/15 p-3.5 sm:p-5 shadow-xs space-y-3.5">
-          <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
-            <InputGroup className="flex-1">
-              <InputGroup.Prefix>
-                <Search className="size-4 text-[#1a4d3e]/50" />
-              </InputGroup.Prefix>
-              <Input
-                placeholder="Тема, автор, вуз или ключевое слово"
-                aria-label="Поиск докладов"
-                value={f.search}
-                onChange={(e) => f.setSearch(e.target.value)}
-                className="w-full bg-[#f5f3ed]/60 border border-[#1a4d3e]/15 hover:border-[#1a4d3e]/30 focus-within:border-[#1a4d3e] focus-within:ring-2 focus-within:ring-[#1a4d3e]/10 transition-all rounded-xl h-11 text-xs sm:text-sm text-[#1a4d3e] placeholder:text-muted-foreground/60 font-medium"
-              />
-            </InputGroup>
-
-            <Select
-              selectedKey={f.hall || "all"}
-              onSelectionChange={(key) => {
-                const val = String(key);
-                f.setHall(val === "all" ? "" : val);
-              }}
-              className="w-full sm:w-56 bg-[#f5f3ed]/60 border border-[#1a4d3e]/15 hover:border-[#1a4d3e]/30 rounded-xl h-11 text-xs sm:text-sm text-[#1a4d3e] font-medium shrink-0"
-              aria-label="Фильтр по залу"
-            >
-              <Select.Trigger>
-                <Select.Value />
-                <Select.Indicator />
-              </Select.Trigger>
-              <Select.Popover>
-                <ListBox>
-                  <ListBox.Item id="all" textValue="Все залы">
-                    Все залы
-                  </ListBox.Item>
-                  {halls.map((h) => (
-                    <ListBox.Item key={h} id={String(h)} textValue={roomLabel(h)}>
-                      {roomLabel(h)}
-                    </ListBox.Item>
-                  ))}
-                </ListBox>
-              </Select.Popover>
-            </Select>
-          </div>
-
-          {/* One swipeable row on a phone: a dozen long titles would push the talks off the screen */}
-          <div className="flex gap-1.5 sm:gap-2 overflow-x-auto sm:flex-wrap pt-2 pb-1 border-t border-[#1a4d3e]/10">
-            <button
-              type="button"
-              onClick={() => f.setSectionId(null)}
-              className={`shrink-0 sm:shrink px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
-                f.sectionId === null
-                  ? "bg-[#1a4d3e] text-white shadow-sm"
-                  : "bg-white text-[#1a4d3e] border border-[#1a4d3e]/15 hover:bg-[#1a4d3e]/5"
-              }`}
-            >
-              <span>Все направления</span>
-              <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                  f.sectionId === null
-                    ? "bg-white/20 text-white"
-                    : "bg-[#1a4d3e]/10 text-[#1a4d3e]"
+      <div className="mt-4 flex items-center justify-between gap-4">
+        <div role="group" aria-label="День" className="flex gap-2 overflow-x-auto py-1 -my-1 [scrollbar-width:none]">
+          {(p.days.length > 1 || p.day) &&
+            [{ date: "", count: 0 }, ...p.days].map(({ date, count }) => (
+              <button
+                key={date}
+                type="button"
+                aria-pressed={p.day === date}
+                onClick={() => p.set("day", date)}
+                className={`shrink-0 h-11 px-4 rounded-full font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                  p.day === date ? "bg-brand text-white" : "bg-white text-brand hover:bg-brand/10"
                 }`}
               >
-                {talks.length}
-              </span>
-            </button>
-
-            {sections.filter((s) => talkCountBySection.has(s.id)).map((s) => {
-              const count = talkCountBySection.get(s.id) || 0;
-              const isSelected = String(f.sectionId) === String(s.id);
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => f.setSectionId(s.id)}
-                  className={`shrink-0 sm:shrink px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 ${
-                    isSelected
-                      ? "bg-[#1a4d3e] text-white shadow-sm"
-                      : "bg-white text-[#1a4d3e] border border-[#1a4d3e]/15 hover:bg-[#1a4d3e]/5"
-                  }`}
-                >
-                  <span
-                    className="size-2 rounded-full shrink-0"
-                    style={{ backgroundColor: s.color || "#d4a84b" }}
-                  />
-                  <span className="max-w-56 truncate sm:max-w-none sm:whitespace-normal" title={s.title}>{s.title}</span>
-                  <span
-                    className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                      isSelected
-                        ? "bg-white/20 text-white"
-                        : "bg-[#1a4d3e]/10 text-[#1a4d3e]"
-                    }`}
-                  >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                {date ? formatDayLabel(date) : "Все дни"}
+                {date && <span className="ml-2 font-normal opacity-85">{count}</span>}
+              </button>
+            ))}
         </div>
-
-        <ScheduleList
-          talks={f.filtered}
-          sections={sections}
-          isLoading={isLoading}
-          viewMode={viewMode}
-        />
+        <div role="group" aria-label="Вид" className="hidden lg:flex shrink-0 rounded-full bg-white p-1">
+          {(
+            [
+              { id: "feed", label: "Лента", icon: List },
+              { id: "grid", label: "По залам", icon: Columns3 },
+            ] as const
+          ).map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              aria-pressed={p.view === v.id}
+              onClick={() => p.set("view", v.id === "grid" ? "grid" : "")}
+              className={`h-9 px-4 rounded-full font-semibold flex items-center gap-2 cursor-pointer transition-colors ${
+                p.view === v.id ? "bg-brand text-white" : "text-brand hover:bg-brand/10"
+              }`}
+            >
+              <v.icon aria-hidden className="size-4" />
+              {v.label}
+            </button>
+          ))}
+        </div>
       </div>
+
+      <div className="mt-8 grid lg:grid-cols-[17rem_1fr] gap-x-10 gap-y-6">
+        {/* Sections: a column on a computer, a swipeable row on a phone */}
+        <nav aria-label="Секции" className="min-w-0 lg:sticky lg:top-20 self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+          <ul className="flex lg:flex-col gap-2 lg:gap-0.5 overflow-x-auto lg:overflow-visible -mx-4 px-4 lg:m-0 lg:p-1 [scrollbar-width:none]">
+            <SectionButton isOn={!p.section} onClick={() => p.set("section", "")} label="Все секции" count={p.total} />
+            {shownSections.map((s) => (
+              <SectionButton
+                key={s.id}
+                isOn={p.section === String(s.id)}
+                onClick={() => p.set("section", String(s.id))}
+                label={getSectionMeta(s.title).shortTitle}
+                title={s.title}
+                count={p.sectionCounts.get(String(s.id)) ?? 0}
+                ink={sectionInk(s)}
+              />
+            ))}
+          </ul>
+        </nav>
+
+        <div className="min-w-0">
+          {chosenSection && (
+            <div className="mb-8 text-brand">
+              <h2 className="font-display font-semibold text-2xl tracking-tight text-pretty max-w-2xl">{chosenSection.title}</h2>
+              {chosenSection.supervisor && <p className="mt-1 text-brand/80">Ответственный: {chosenSection.supervisor}</p>}
+            </div>
+          )}
+          <div className="flex items-center gap-4 mb-5 empty:mb-0 text-brand" aria-live="polite">
+            {p.isFiltered && !isLoading && found > 0 && (
+              <>
+                <span>Найдено: {talksCount(found)}</span>
+                <button type="button" onClick={p.reset} className="font-semibold underline underline-offset-4 cursor-pointer flex items-center gap-1">
+                  <X aria-hidden className="size-4" />
+                  Сбросить
+                </button>
+              </>
+            )}
+          </div>
+
+          {isLoading ? (
+            <div role="status" aria-label="Загрузка программы" className="space-y-3">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="h-32 rounded-xl bg-white animate-pulse" />
+              ))}
+            </div>
+          ) : isError ? (
+            <Empty title="Программа не загрузилась" text="Проверьте связь и попробуйте ещё раз.">
+              <button type="button" className="btn-brand" onClick={() => refetch()}>
+                Загрузить снова
+              </button>
+            </Empty>
+          ) : found === 0 ? (
+            p.mine && reminders.size === 0 ? (
+              <Empty title="Напоминаний пока нет" text="Нажмите на колокольчик у доклада: он появится здесь, а мы напомним о начале.">
+                <button type="button" className="btn-brand" onClick={p.reset}>
+                  Показать все доклады
+                </button>
+              </Empty>
+            ) : p.isFiltered ? (
+              <Empty title="Ничего не нашлось" text="Попробуйте другое слово или уберите часть фильтров.">
+                <button type="button" className="btn-brand" onClick={p.reset}>
+                  Сбросить фильтры
+                </button>
+              </Empty>
+            ) : (
+              <Empty title="Докладов пока нет" text="Они появятся здесь, как только жюри одобрит первые заявки." />
+            )
+          ) : (
+            <>
+              {p.view === "grid" && (
+                <div className="hidden lg:block mb-12 empty:hidden">
+                  <ProgramGrid timed={p.timed} />
+                </div>
+              )}
+              <div className={p.view === "grid" ? "lg:hidden" : ""}>
+                <ProgramFeed timed={p.timed} untimed={p.untimed} now={now} showSection={!p.section} />
+              </div>
+              {p.view === "grid" && p.untimed.length > 0 && (
+                <div className="hidden lg:block">
+                  <ProgramFeed timed={[]} untimed={p.untimed} now={now} showSection={!p.section} />
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface SectionButtonProps {
+  isOn: boolean;
+  onClick: () => void;
+  label: string;
+  title?: string;
+  count: number;
+  ink?: string;
+}
+
+function SectionButton({ isOn, onClick, label, title, count, ink }: SectionButtonProps) {
+  return (
+    <li className="shrink-0">
+      <button
+        type="button"
+        aria-pressed={isOn}
+        onClick={onClick}
+        title={title}
+        className={`w-full min-h-11 px-3.5 py-2 rounded-full lg:rounded-lg text-left flex items-center gap-3 cursor-pointer transition-colors ${
+          isOn ? "bg-brand text-white font-semibold" : "max-lg:bg-white text-brand hover:bg-brand/10"
+        }`}
+      >
+        {ink && (
+          <span
+            aria-hidden
+            className={`size-3 rounded-full shrink-0 ${isOn ? "ring-2 ring-white" : ""}`}
+            style={{ backgroundColor: ink }}
+          />
+        )}
+        <span className="flex-1 leading-snug max-lg:whitespace-nowrap">{label}</span>
+        <span className="tabular-nums text-sm opacity-85">{count}</span>
+      </button>
+    </li>
+  );
+}
+
+function Empty({ title, text, children }: { title: string; text: string; children?: React.ReactNode }) {
+  return (
+    <div className="bg-white rounded-xl p-8 sm:p-12 text-brand">
+      <h2 className="font-display font-semibold text-2xl tracking-tight">{title}</h2>
+      <p className="mt-2 mb-6 last:mb-0 text-brand/85 max-w-md">{text}</p>
+      {children}
     </div>
   );
 }

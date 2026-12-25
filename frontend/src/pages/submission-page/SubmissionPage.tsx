@@ -1,3 +1,4 @@
+import { useSubmissions } from "~entities/conference";
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -14,12 +15,10 @@ import {
   useMyTalksQuery,
   useDeleteMyTalkMutation,
   useCurrentUserQuery,
-  useLogout,
   queryKeys,
 } from "~entities/talk/api/queries";
 import type { Talk, User } from "~entities/talk/model/types";
 import { coAuthorLabels } from "~entities/talk/lib/coAuthors";
-import { ConfirmLogoutModal } from "~shared/ui";
 
 import {
   submissionSchema,
@@ -28,14 +27,13 @@ import {
   type CoAuthorItem,
   type SubmissionFormValues,
 } from "./model/types";
-import { SubmissionHeader } from "./ui/SubmissionHeader";
-import { JuryWarningCard } from "./ui/JuryWarningCard";
+import { FileStep } from "./ui/FileStep";
 import { GuestAuthCard } from "./ui/GuestAuthCard";
-import { DraftNotice } from "./ui/DraftNotice";
+import { MyTalks } from "./ui/MyTalks";
+import { Steps } from "./ui/Steps";
 import { SubmissionForm } from "./ui/SubmissionForm";
-import { MaterialsAndAiStep } from "./ui/MaterialsAndAiStep";
-import { SubmittedSuccessView } from "./ui/SubmittedSuccessView";
-import { MyActiveSubmissionsList } from "./ui/MyActiveSubmissionsList";
+import { SubmissionsClosed } from "./ui/SubmissionsClosed";
+import { TalkStatus } from "./ui/TalkStatus";
 import { ConfirmDeleteTalkModal } from "./ui/ConfirmDeleteTalkModal";
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -59,15 +57,16 @@ export function SubmissionPage() {
   const queryClient = useQueryClient();
 
   const { data: user } = useCurrentUserQuery();
-  const logout = useLogout();
+  const submissions = useSubmissions();
+  // Admins may add a late talk, everyone else only finishes what was sent in time
+  const canSubmit = submissions.isOpen || user?.role === "admin";
 
-  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+  // With talks already sent, the list comes first and the form opens on request
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const [createdTalkId, setCreatedTalkId] = useState<number | null>(null);
   const [isSubmitted, setIsSubmitted] = useState(false);
   // Set while an existing talk is being edited: saving updates it instead of creating another
   const [editingTalkId, setEditingTalkId] = useState<number | null>(null);
-  const [file, setFile] = useState<File | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
   const [coAuthorsList, setCoAuthorsList] = useState<CoAuthorItem[]>([]);
   const [hasRestoredDraft, setHasRestoredDraft] = useState(false);
 
@@ -78,7 +77,7 @@ export function SubmissionPage() {
   const updateTalk = useUpdateTalkMutation();
   const uploadDoc = useUploadDocumentMutation();
   const validateTalk = useValidateTalkMutation();
-  const { data: myTalks = [], refetch: refetchMyTalks } = useMyTalksQuery();
+  const { data: myTalks = [], isLoading: isLoadingMine, refetch: refetchMyTalks } = useMyTalksQuery();
   const deleteTalkMutation = useDeleteMyTalkMutation();
   const [talkToDelete, setTalkToDelete] = useState<Talk | null>(null);
 
@@ -86,41 +85,22 @@ export function SubmissionPage() {
     if (!talkToDelete) return;
     try {
       await deleteTalkMutation.mutateAsync(talkToDelete.id);
-      toast.success(`Заявка «${talkToDelete.title}» успешно удалена`);
+      toast.success("Заявка удалена");
       if (createdTalkId === talkToDelete.id) {
         handleResetForm();
       }
       setTalkToDelete(null);
       refetchMyTalks();
     } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || "Ошибка при удалении заявки");
+      toast.error(err.response?.data?.error?.message || "Заявка не удалилась. Попробуйте ещё раз.");
     }
   };
 
   const handleSelectActiveTalk = (talkId: number) => {
     setCreatedTalkId(talkId);
     setIsSubmitted(true);
+    window.scrollTo({ top: 0 });
   };
-
-  const hasWordDocument = Boolean(
-    talk?.document &&
-      (talk.document.originalName.toLowerCase().endsWith(".docx") ||
-        talk.document.originalName.toLowerCase().endsWith(".doc") ||
-        talk.document.mime.includes("word") ||
-        talk.document.mime.includes("officedocument.wordprocessingml"))
-  );
-
-  const isWordFileSelected = Boolean(
-    file &&
-      (file.name.toLowerCase().endsWith(".docx") ||
-        file.name.toLowerCase().endsWith(".doc"))
-  );
-
-  const isNonWordDocumentAttached = Boolean(talk?.document && !hasWordDocument);
-  const isNonWordFileSelected = Boolean(file && !isWordFileSelected && !talk?.document);
-
-  const aiAttemptsCount = talk?.aiAttempts || (talk?.aiResult ? 1 : 0);
-  const isAiUsed = aiAttemptsCount >= 1;
 
   const {
     register,
@@ -131,7 +111,7 @@ export function SubmissionPage() {
     reset,
   } = useForm<SubmissionFormValues>({
     resolver: zodResolver(submissionSchema),
-    mode: "onChange",
+    mode: "onTouched",
     defaultValues: emptyForm(user),
   });
 
@@ -170,8 +150,12 @@ export function SubmissionPage() {
       if (parsed.createdTalkId) {
         setCreatedTalkId(parsed.createdTalkId);
       }
-      setHasRestoredDraft(true);
-    } catch {}
+      // Name and group come from the profile, so by themselves they are not a draft
+      const typed = [parsed.title, parsed.sectionId, parsed.keywords, parsed.abstract, parsed.supervisor];
+      setHasRestoredDraft(typed.some(Boolean) || parsed.coAuthorsList?.length > 0);
+    } catch {
+      // A damaged draft is not worth an error: the form just starts empty
+    }
   }, [setValue]);
 
   // Synchronize initial user fields if empty
@@ -197,9 +181,6 @@ export function SubmissionPage() {
     const hasAnyContent =
       titleValue ||
       sectionId ||
-      speakerNameValue ||
-      universityValue ||
-      gradeOrGroupValue ||
       authorEmailValue ||
       keywordsValue ||
       supervisorValue ||
@@ -248,7 +229,7 @@ export function SubmissionPage() {
     setCoAuthorsList([]);
     setHasRestoredDraft(false);
     reset(emptyForm(user));
-    toast.info("Черновик очищен");
+    toast.info("Форма очищена");
   };
 
   const handleAddCoAuthor = () => {
@@ -312,7 +293,6 @@ export function SubmissionPage() {
         refetchMyTalks();
         setCreatedTalkId(editingTalkId);
         setEditingTalkId(null);
-        setFile(null);
         setIsSubmitted(false);
         window.scrollTo({ top: 0 });
         toast.success("Изменения сохранены");
@@ -327,9 +307,7 @@ export function SubmissionPage() {
       setIsSubmitted(false);
       localStorage.removeItem(DRAFT_STORAGE_KEY);
       setHasRestoredDraft(false);
-      toast.success(
-        "Заявка зарегистрирована! Вы можете прикрепить файл презентации или сразу отправить её жюри."
-      );
+      toast.success("Описание сохранено");
     } catch (err: any) {
       const msg =
         err.response?.data?.error?.message || "Не удалось сохранить заявку. Проверьте связь и попробуйте ещё раз.";
@@ -395,12 +373,6 @@ export function SubmissionPage() {
     window.scrollTo({ top: 0 });
   };
 
-  const handleLogoutConfirm = () => {
-    setIsLogoutModalOpen(false);
-    logout();
-    toast.success("Вы успешно вышли из аккаунта");
-  };
-
   /** Uploads right after the file is picked, so nobody leaves with a file that was only selected */
   const handlePickFile = async (picked: File | null) => {
     if (!picked || !createdTalkId || uploadDoc.isPending) return;
@@ -412,14 +384,12 @@ export function SubmissionPage() {
       toast.error("Файл больше 10 МБ. Уменьшите его и загрузите снова.");
       return;
     }
-    setFile(picked);
     try {
       await uploadDoc.mutateAsync({ talkId: createdTalkId, file: picked });
       queryClient.invalidateQueries({ queryKey: queryKeys.talks.detail(createdTalkId) });
       toast.success("Файл прикреплён к заявке");
     } catch (err: any) {
-      setFile(null);
-      toast.error(
+        toast.error(
         err.response?.data?.error?.message || "Файл не загрузился. Проверьте связь и попробуйте ещё раз."
       );
     }
@@ -427,151 +397,137 @@ export function SubmissionPage() {
 
   const handleValidate = async () => {
     if (!createdTalkId) return;
-
-    if (isAiUsed) {
-      toast.error("AI-экспертизу доклада можно запустить только 1 раз. Попытка уже использована.");
-      return;
-    }
-
-    // If file is selected in file input but not yet uploaded:
-    if (!talk?.document && file) {
-      if (!isWordFileSelected) {
-        toast.error("Для AI-экспертизы требуется документ Word (.docx или .doc). Загрузите файл Word.");
-        return;
-      }
-      try {
-        toast.loading("Загрузка Word документа перед AI-анализом...", { id: "upload-before-ai" });
-        await uploadDoc.mutateAsync({ talkId: createdTalkId, file });
-        await queryClient.invalidateQueries({
-          queryKey: queryKeys.talks.detail(createdTalkId),
-        });
-        toast.dismiss("upload-before-ai");
-      } catch {
-        toast.dismiss("upload-before-ai");
-        toast.error("Не удалось прикрепить Word документ перед анализом");
-        return;
-      }
-    } else if (!hasWordDocument) {
-      if (talk?.document) {
-        toast.error(`Для AI-экспертизы требуется документ Word (.docx или .doc). Текущий файл: ${talk.document.originalName}`);
-      } else {
-        toast.error("Для запуска AI-экспертизы необходимо сначала прикрепить документ Word (.docx или .doc).");
-      }
-      return;
-    }
-
     try {
       await validateTalk.mutateAsync(createdTalkId);
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.talks.detail(createdTalkId),
-      });
-      toast.success("AI-экспертиза успешно завершена!");
+      queryClient.invalidateQueries({ queryKey: queryKeys.talks.detail(createdTalkId) });
+      toast.success("Проверка готова");
     } catch (err: any) {
-      const msg = err.response?.data?.error?.message || "Ошибка при выполнении AI-проверки";
-      toast.error(msg);
+      toast.error(err.response?.data?.error?.message || "Проверка не получилась. Попробуйте позже.");
     }
   };
 
   const handleFinishSubmission = () => {
     setIsSubmitted(true);
     localStorage.removeItem(DRAFT_STORAGE_KEY);
-    toast.success("Заявка у жюри");
+    refetchMyTalks();
+    window.scrollTo({ top: 0 });
+    toast.success("Заявка отправлена жюри");
   };
 
   const handleResetForm = () => {
     setCreatedTalkId(null);
-    setFile(null);
     setIsSubmitted(false);
     setEditingTalkId(null);
+    setIsFormOpen(false);
     setCoAuthorsList([]);
     localStorage.removeItem(DRAFT_STORAGE_KEY);
     setHasRestoredDraft(false);
     reset(emptyForm(user));
+    window.scrollTo({ top: 0 });
   };
 
-  const currentSection = sections.find((s) => s.id === talk?.sectionId);
+  const isEditing = Boolean(editingTalkId);
+  const showForm =
+    isEditing || (canSubmit && !createdTalkId && (isFormOpen || hasRestoredDraft || myTalks.length === 0));
+  const step = isSubmitted ? 2 : createdTalkId ? 1 : 0;
+  const heading = isEditing
+    ? "Изменить заявку"
+    : createdTalkId && isSubmitted
+    ? "Ваша заявка"
+    : showForm || createdTalkId || (!user && canSubmit)
+    ? "Подать заявку"
+    : "Мои заявки";
 
   return (
-    <div className="w-full max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6 sm:space-y-8">
-      <SubmissionHeader
-        user={user}
-        createdTalkId={createdTalkId}
-        isSubmitted={isSubmitted}
-      />
-
-      <div className="space-y-8">
-        {user && user.role === "jury" && (
-          <JuryWarningCard
-            user={user}
-            onOpenLogout={() => setIsLogoutModalOpen(true)}
-          />
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-16 text-brand">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h1 className="font-display font-semibold text-4xl sm:text-5xl tracking-[-0.03em]">{heading}</h1>
+        {user && createdTalkId && isSubmitted && (
+          <button type="button" onClick={handleResetForm} className="btn-line">
+            Все мои заявки
+          </button>
         )}
+        {user && !createdTalkId && !showForm && canSubmit && !isLoadingMine && (
+          <button type="button" onClick={() => setIsFormOpen(true)} className="btn-gold">
+            Подать ещё одну
+          </button>
+        )}
+      </div>
+      {user && canSubmit && !isEditing && (showForm || createdTalkId) && <Steps current={step} />}
 
-        {!user ? (
-          <GuestAuthCard />
+      <div className="mt-8 space-y-6">
+        {submissions.isLoading || (user && isLoadingMine) ? (
+          <div role="status" aria-label="Загрузка" className="h-96 rounded-2xl bg-white animate-pulse" />
+        ) : !user ? (
+          canSubmit ? (
+            <GuestAuthCard until={submissions.until} />
+          ) : (
+            <SubmissionsClosed until={submissions.until} isGuest hasTalks={false} />
+          )
         ) : !createdTalkId ? (
-          <div className="space-y-6">
-            {editingTalkId && (
-              <p className="text-lg font-bold text-[#1a4d3e]" role="status">
-                Вы меняете заявку №{editingTalkId}
+          <>
+            {hasRestoredDraft && canSubmit && !isEditing && (
+              <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                Мы восстановили ваш черновик.
+                <button
+                  type="button"
+                  onClick={handleClearDraft}
+                  className="min-h-9 font-bold underline underline-offset-4 cursor-pointer"
+                >
+                  Начать заново
+                </button>
               </p>
             )}
-            {hasRestoredDraft && !editingTalkId && <DraftNotice onClear={handleClearDraft} />}
-
-            {!editingTalkId && myTalks.length > 0 && (
-              <MyActiveSubmissionsList
-                talks={myTalks}
-                onSelectTalk={handleSelectActiveTalk}
-                onDeleteClick={(t) => setTalkToDelete(t)}
-              />
+            {!canSubmit && !isEditing && (
+              <SubmissionsClosed until={submissions.until} isGuest={false} hasTalks={myTalks.length > 0} />
             )}
-
-            <SubmissionForm
-              register={register}
-              handleSubmit={handleSubmit}
-              setValue={setValue}
-              watch={watch}
-              errors={errors}
-              sections={sections}
-              coAuthorsList={coAuthorsList}
-              onAddCoAuthor={handleAddCoAuthor}
-              onRemoveCoAuthor={handleRemoveCoAuthor}
-              onUpdateCoAuthor={handleUpdateCoAuthor}
-              onSubmit={onSaveTalk}
-              isPending={createTalk.isPending || updateTalk.isPending}
-              isEditing={Boolean(editingTalkId)}
-              onCancelEdit={handleCancelEdit}
-            />
-          </div>
+            {showForm ? (
+              <SubmissionForm
+                register={register}
+                handleSubmit={handleSubmit}
+                setValue={setValue}
+                watch={watch}
+                errors={errors}
+                sections={sections}
+                coAuthorsList={coAuthorsList}
+                onAddCoAuthor={handleAddCoAuthor}
+                onRemoveCoAuthor={handleRemoveCoAuthor}
+                onUpdateCoAuthor={handleUpdateCoAuthor}
+                onSubmit={onSaveTalk}
+                isPending={createTalk.isPending || updateTalk.isPending}
+                isEditing={isEditing}
+                onCancel={
+                  isEditing
+                    ? handleCancelEdit
+                    : myTalks.length > 0
+                    ? () => {
+                        // The draft stays saved: «Подать ещё одну» opens it again
+                        setIsFormOpen(false);
+                        setHasRestoredDraft(false);
+                        window.scrollTo({ top: 0 });
+                      }
+                    : undefined
+                }
+              />
+            ) : (
+              myTalks.length > 0 && (
+                <MyTalks talks={myTalks} onOpen={handleSelectActiveTalk} onDelete={setTalkToDelete} />
+              )
+            )}
+          </>
+        ) : !talk ? (
+          <div role="status" aria-label="Загрузка заявки" className="h-96 rounded-2xl bg-white animate-pulse" />
         ) : isSubmitted ? (
-          <SubmittedSuccessView
-            createdTalkId={createdTalkId}
-            talk={talk}
-            currentSection={currentSection}
-            user={user}
-            onReset={handleResetForm}
-            onEditSubmission={handleEditSubmission}
-            onDeleteSubmission={() => setTalkToDelete(talk || null)}
-          />
+          <TalkStatus talk={talk} onEdit={handleEditSubmission} onDelete={() => setTalkToDelete(talk)} />
         ) : (
-          <MaterialsAndAiStep
-            createdTalkId={createdTalkId}
+          <FileStep
             talk={talk}
-            user={user}
-            file={file}
+            isUploading={uploadDoc.isPending}
+            isChecking={validateTalk.isPending}
             onPickFile={handlePickFile}
-            isDragging={isDragging}
-            setIsDragging={setIsDragging}
-            hasWordDocument={hasWordDocument}
-            isWordFileSelected={isWordFileSelected}
-            isNonWordDocumentAttached={isNonWordDocumentAttached}
-            isNonWordFileSelected={isNonWordFileSelected}
-            isAiUsed={isAiUsed}
-            uploadDocPending={uploadDoc.isPending}
-            validateTalkPending={validateTalk.isPending}
-            onValidate={handleValidate}
+            onCheck={handleValidate}
             onFinish={handleFinishSubmission}
-            onEditSubmission={handleEditSubmission}
+            onEdit={handleEditSubmission}
           />
         )}
       </div>
@@ -582,13 +538,6 @@ export function SubmissionPage() {
         isPending={deleteTalkMutation.isPending}
         onClose={() => setTalkToDelete(null)}
         onConfirm={handleConfirmDelete}
-      />
-
-      <ConfirmLogoutModal
-        isOpen={isLogoutModalOpen}
-        onClose={() => setIsLogoutModalOpen(false)}
-        onConfirm={handleLogoutConfirm}
-        user={user}
       />
     </div>
   );

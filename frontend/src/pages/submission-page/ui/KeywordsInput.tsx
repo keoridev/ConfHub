@@ -31,22 +31,22 @@ export function KeywordsInput({ value, onChange, error }: KeywordsInputProps) {
 
   return (
     <div id="field-keywords" className="scroll-mt-24">
-      <label htmlFor="f-keywords" className="block text-sm font-bold text-[#1a4d3e] mb-1.5">
+      <label htmlFor="f-keywords" className="block font-bold mb-2">
         Ключевые слова
       </label>
       <div
-        className={`flex flex-wrap gap-2 p-2 rounded-xl bg-white border focus-within:border-[#1a4d3e] focus-within:ring-3 focus-within:ring-[#1a4d3e]/15 ${
-          error ? "border-red-600" : "border-[#1a4d3e]/30"
+        className={`flex flex-wrap gap-2 p-1.5 rounded-xl bg-white border-[1.5px] focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/14 ${
+          error ? "border-red-600" : "border-brand/28"
         }`}
       >
         {words.map((w) => (
-          <span key={w} className="inline-flex items-center gap-1 pl-3 rounded-lg bg-[#1a4d3e]/10 text-[#1a4d3e] text-sm font-semibold max-w-full">
+          <span key={w} className="inline-flex items-center gap-1 pl-3 rounded-lg bg-brand/10 font-semibold max-w-full">
             <span className="truncate">{w}</span>
             <button
               type="button"
               aria-label={`Убрать «${w}»`}
               onClick={() => onChange(words.filter((x) => x !== w).join(", "))}
-              className="p-2 rounded-lg hover:bg-[#1a4d3e]/15 cursor-pointer"
+              className="p-2 rounded-lg hover:bg-brand/15 cursor-pointer"
             >
               <X className="size-3.5" />
             </button>
@@ -74,10 +74,10 @@ export function KeywordsInput({ value, onChange, error }: KeywordsInputProps) {
           }}
           onBlur={() => add(text)}
           placeholder={count === 0 ? "Например, нейросети" : "Ещё слово"}
-          className="flex-1 min-w-36 px-2 py-1.5 text-base sm:text-sm font-medium text-[#1a4d3e] placeholder:text-[#1a4d3e]/50 bg-transparent focus:outline-none"
+          className="flex-1 min-w-36 px-2 py-1.5 min-h-9 text-brand placeholder:text-brand/65 bg-transparent focus:outline-none"
         />
       </div>
-      <p id="f-keywords-note" className={`text-xs mt-1.5 ${error ? "text-red-700 font-semibold" : "text-[#1a4d3e]/75"}`}>
+      <p id="f-keywords-note" className={`text-sm mt-1.5 ${error ? "text-red-700 font-semibold" : "text-brand/80"}`}>
         {note}. Каждое слово или фразу отделяйте запятой или Enter.
       </p>
     </div>

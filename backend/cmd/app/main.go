@@ -124,6 +124,10 @@ func main() {
 		IdleTimeout:  120 * time.Second,
 	}
 
+	remindersCtx, stopReminders := context.WithCancel(ctx)
+	defer stopReminders()
+	go svc.RunReminders(remindersCtx)
+
 	// Graceful shutdown
 	done := make(chan os.Signal, 1)
 	signal.Notify(done, os.Interrupt, syscall.SIGTERM)

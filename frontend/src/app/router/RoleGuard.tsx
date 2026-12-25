@@ -15,7 +15,7 @@ export function RoleGuard({ children, allowedRoles }: RoleGuardProps) {
   if (isLoading) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
-        <div className="size-8 border-3 border-[#1a4d3e]/20 border-t-[#1a4d3e] rounded-full animate-spin" />
+        <div className="size-8 border-3 border-brand/20 border-t-brand rounded-full animate-spin" />
       </div>
     );
   }
@@ -53,7 +53,7 @@ export function RoleGuard({ children, allowedRoles }: RoleGuardProps) {
     }
     return (
       <Navigate
-        to={`${pathKeys.login}?redirect=${encodeURIComponent(location.pathname)}`}
+        to={`${pathKeys.login}?redirect=${encodeURIComponent(location.pathname + location.search)}`}
         replace
       />
     );
@@ -68,7 +68,7 @@ export function RootRedirect() {
   if (isLoading) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
-        <div className="size-8 border-3 border-[#1a4d3e]/20 border-t-[#1a4d3e] rounded-full animate-spin" />
+        <div className="size-8 border-3 border-brand/20 border-t-brand rounded-full animate-spin" />
       </div>
     );
   }

@@ -1,19 +1,11 @@
 import { useState, useEffect, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
-import {
-  Heart,
-  Trash2,
-  Settings,
-  Target,
-  Save,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  AlertTriangle,
-} from "lucide-react";
+import { CheckCircle2, Clock, Download, Trash2, XCircle } from "lucide-react";
 import { apiClient } from "~shared/lib/api/client";
-import { pathKeys } from "~shared/lib";
+import { pathKeys, plural } from "~shared/lib";
+import { TabHeader } from "../parts";
 import { DonationJournal } from "./DonationJournal";
 import { ExpensesPanel } from "./ExpensesPanel";
 import {
@@ -61,7 +53,7 @@ function AdminLogoThumb({ url, alt }: { url: string; alt: string }) {
     <img
       src={src}
       alt={alt}
-      className="size-9 rounded-lg object-contain bg-white border border-slate-200 p-0.5 shrink-0"
+      className="size-9 rounded-lg object-contain bg-white border border-brand/12 p-0.5 shrink-0"
     />
   );
 }
@@ -74,9 +66,9 @@ function DonationState({ status, reported }: { status: DonationStatus; reported:
       ? [XCircle, "Отклонён", "text-red-700"]
       : reported
       ? [Clock, "Сообщил о переводе, проверьте счёт", "text-amber-800"]
-      : [Clock, "Ещё не сообщил о переводе", "text-slate-600"];
+      : [Clock, "Ещё не сообщил о переводе", "text-brand/80"];
   return (
-    <span className={`inline-flex items-center gap-1.5 text-xs font-bold ${color}`}>
+    <span className={`inline-flex items-center gap-1.5 text-sm font-bold ${color}`}>
       <Icon className="size-3.5 shrink-0" />
       {text}
     </span>
@@ -102,6 +94,14 @@ const LEGAL_FIELDS: {
   },
   { key: "dataRetention", label: "Сколько хранятся данные доноров", placeholder: "Например, 5 лет", max: 200 },
   { key: "dataLocation", label: "Где хранятся данные", placeholder: "Страна и хостинг", max: 200 },
+];
+
+const VIEWS = [
+  { id: "donations", label: "Взносы" },
+  { id: "expenses", label: "Расходы" },
+  { id: "goals", label: "Цели" },
+  { id: "requisites", label: "Реквизиты и условия" },
+  { id: "journal", label: "Журнал действий" },
 ];
 
 export function DonationsTab() {
@@ -225,121 +225,105 @@ export function DonationsTab() {
   const pendingCount = (summary?.sections ?? []).reduce((n, s) => n + s.pendingCount, 0);
   const missing = saved?.missing ?? [];
 
+  const [params, setParams] = useSearchParams();
+  const view = VIEWS.find((v) => v.id === params.get("view"))?.id ?? "donations";
+  const setView = (id: string) => setParams({ tab: "donations", view: id }, { preventScrollReset: true });
+
   return (
-    <div className="space-y-6">
+    <>
+      <TabHeader
+        title="Призовой фонд"
+        text="Взносы спонсоров на призы: проверка поступлений, расходы и реквизиты. Подтверждённые суммы и расходы видны в публичном отчёте."
+      />
+
       {missing.length > 0 && (
-        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 flex flex-col sm:flex-row sm:items-center gap-3">
-          <AlertTriangle className="size-5 text-amber-700 shrink-0" />
-          <p className="text-sm flex-1">
-            <strong>Приём взносов закрыт.</strong> Чтобы его включить, нужны: {missing.join("; ")}.
-          </p>
-          <a
-            href="#donation-requisites"
-            className="shrink-0 px-4 py-2.5 rounded-xl bg-amber-900 text-white text-sm font-bold text-center"
-          >
-            Заполнить
-          </a>
+        <div className="rounded-2xl bg-amber-50 text-amber-950 p-5 flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
+          <div className="max-w-3xl flex-1 basis-80">
+            <p className="font-bold text-lg">Приём взносов закрыт</p>
+            <p className="mt-1">Чтобы его включить, заполните:</p>
+            <ul className="mt-1 list-disc pl-5 sm:columns-2 gap-x-8">
+              {missing.map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
+          </div>
+          {view !== "requisites" && (
+            <button type="button" onClick={() => setView("requisites")} className="btn-line">
+              Заполнить реквизиты
+            </button>
+          )}
         </div>
       )}
 
-      {/* Top KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-            Подтверждено в фонде
-          </span>
-          <p className="text-2xl font-black text-[#1a4d3e] mt-1">
-            {formatSom(summary?.totalRaised ?? 0)}
-          </p>
-          <span className="text-xs text-slate-500">
-            Подтверждённых донатов: {summary?.totalConfirmed ?? 0}
-          </span>
-        </div>
+      <dl className="grid sm:grid-cols-3 gap-x-8 gap-y-4">
+        {[
+          ["Собрано", formatSom(summary?.totalRaised ?? 0), plural(summary?.totalConfirmed ?? 0, "взнос подтверждён", "взноса подтверждены", "взносов подтверждено")],
+          ["Ждут проверки", String(pendingCount), "Сверьте со счётом и нажмите «Деньги пришли»"],
+          ["Приём взносов", summary?.settings.enabled ? "Открыт" : "Закрыт", "Включается в реквизитах"],
+        ].map(([name, value, note]) => (
+          <div key={name} className="border-t-2 border-brand pt-3">
+            <dt className="text-brand/80">{name}</dt>
+            <dd className="font-display font-semibold text-3xl tracking-tight">{value}</dd>
+            <dd className="mt-1 text-sm text-brand/80">{note}</dd>
+          </div>
+        ))}
+      </dl>
 
-        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
-          <span className="text-xs font-bold uppercase tracking-wider text-amber-700">
-            Ожидают проверки
-          </span>
-          <p className="text-2xl font-black text-amber-700 mt-1">{pendingCount}</p>
-          <span className="text-xs text-slate-500">
-            Сверьте поступление в MBank / ЭлQR и нажмите «Деньги пришли»
-          </span>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-            Взносы на сайте
-          </span>
-          <p className="text-lg font-black text-slate-800 mt-1">
-            {summary?.settings.enabled ? "Приём открыт" : "Приём закрыт"}
-          </p>
-          <span className="text-xs text-slate-500">
-            Настраивается в блоке реквизитов ниже
-          </span>
-        </div>
+      <div role="group" aria-label="Что показать" className="flex gap-2 overflow-x-auto py-1 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none]">
+        {VIEWS.map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            aria-pressed={v.id === view}
+            onClick={() => setView(v.id)}
+            className={`shrink-0 h-11 px-4 rounded-full font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+              v.id === view ? "bg-brand text-white" : "bg-white hover:bg-brand/10"
+            }`}
+          >
+            {v.label}
+          </button>
+        ))}
       </div>
 
-      {/* Donations List */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Heart className="size-4 text-[#1a4d3e]" />
-            <h3 className="text-sm font-black text-slate-900">Поступившие заявки на донат</h3>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <button
-              type="button"
-              onClick={handleExport}
-              disabled={exportCsv.isPending}
-              className="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 disabled:opacity-60 font-bold cursor-pointer"
-            >
-              {exportCsv.isPending ? "Готовим файл…" : "Скачать все взносы (CSV)"}
-            </button>
-            <select
-              aria-label="Статус"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold text-slate-700"
-            >
-              <option value="">Все статусы</option>
-              <option value="pending">Ожидают проверки</option>
-              <option value="confirmed">Подтверждённые</option>
-              <option value="rejected">Отклонённые</option>
-            </select>
-
-            <select
-              aria-label="Секция"
-              value={sectionFilter}
-              onChange={(e) => setSectionFilter(Number(e.target.value))}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold text-slate-700 max-w-[220px]"
-            >
-              <option value={0}>Все секции</option>
-              {(summary?.sections ?? []).map((s) => (
-                <option key={s.sectionId} value={s.sectionId}>
-                  №{s.sectionId}: {s.sectionTitle}
-                </option>
-              ))}
-            </select>
-          </div>
+      {view === "donations" && (
+      <div className="bg-white rounded-2xl overflow-hidden">
+        <div className="p-4 sm:p-5 grid sm:grid-cols-[1fr_1fr_auto] gap-3 border-b border-brand/12">
+          <select aria-label="Состояние" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="field cursor-pointer">
+            <option value="">Все взносы</option>
+            <option value="pending">Ждут проверки</option>
+            <option value="confirmed">Подтверждённые</option>
+            <option value="rejected">Отклонённые</option>
+          </select>
+          <select aria-label="Секция" value={sectionFilter} onChange={(e) => setSectionFilter(Number(e.target.value))} className="field cursor-pointer">
+            <option value={0}>Все секции</option>
+            {(summary?.sections ?? []).map((s) => (
+              <option key={s.sectionId} value={s.sectionId}>
+                {s.sectionTitle}
+              </option>
+            ))}
+          </select>
+          <button type="button" onClick={handleExport} disabled={exportCsv.isPending} className="btn-line">
+            <Download aria-hidden className="size-5" />
+            {exportCsv.isPending ? "Готовим файл…" : "Скачать таблицу"}
+          </button>
         </div>
 
         {isLoading ? (
-          <div className="p-8 text-center text-sm text-slate-600">Загрузка...</div>
+          <div className="p-8 text-center text-sm text-brand/80">Загрузка...</div>
         ) : donations.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-600">
+          <div className="p-8 text-center text-sm text-brand/80">
             {statusFilter || sectionFilter ? "По этому фильтру взносов нет." : "Взносов пока нет."}
           </div>
         ) : (
-          <ul className="divide-y divide-slate-200">
+          <ul className="divide-y divide-brand/12">
             {donations.map((d) => {
               const about = [d.donorRole, d.donorOrg, d.donorContact].filter(Boolean).join(", ");
               return (
-                <li key={d.id} className="p-4 grid gap-3 lg:grid-cols-[9rem_minmax(0,1fr)_auto] lg:gap-6 text-sm text-slate-800">
+                <li key={d.id} className="p-4 grid gap-3 lg:grid-cols-[9rem_minmax(0,1fr)_auto] lg:gap-6 text-sm text-brand">
                   <div className="flex lg:block items-baseline justify-between gap-3">
-                    <div className="text-lg font-black text-[#1a4d3e] whitespace-nowrap">{formatSom(d.amount)}</div>
-                    <div className="text-xs text-slate-600">
-                      <strong className="text-slate-900">DON-{d.id}</strong>,{" "}
+                    <div className="text-lg font-bold text-brand whitespace-nowrap">{formatSom(d.amount)}</div>
+                    <div className="text-sm text-brand/80">
+                      <strong className="text-brand">DON-{d.id}</strong>,{" "}
                       {new Date(d.createdAt).toLocaleString("ru-RU", {
                         day: "2-digit",
                         month: "2-digit",
@@ -353,17 +337,17 @@ export function DonationsTab() {
                   <div className="flex items-start gap-3 min-w-0">
                     {d.donorLogoUrl && <AdminLogoThumb url={d.donorLogoUrl} alt={d.donorOrg || d.donorName} />}
                     <div className="min-w-0 space-y-0.5 break-words">
-                      <p className="font-bold text-slate-900">
+                      <p className="font-bold text-brand">
                         {d.donorName}
-                        {d.isAnonymous && <span className="font-normal text-slate-600"> (имя скрыто на сайте)</span>}
+                        {d.isAnonymous && <span className="font-normal text-brand/80"> (имя скрыто на сайте)</span>}
                       </p>
-                      {about && <p className="text-xs text-slate-600">{about}</p>}
-                      <p className="text-xs text-slate-600">{d.sectionTitle}</p>
-                      <p className="text-xs">
+                      {about && <p className="text-sm text-brand/80">{about}</p>}
+                      <p className="text-sm text-brand/80">{d.sectionTitle}</p>
+                      <p className="text-sm">
                         {PAYMENT_METHOD_LABELS[d.paymentMethod] || d.paymentMethod}
                         {d.paymentReference && <strong>, чек {d.paymentReference}</strong>}
                       </p>
-                      {d.message && <p className="text-xs">«{d.message}»</p>}
+                      {d.message && <p className="text-sm">«{d.message}»</p>}
                     </div>
                   </div>
 
@@ -375,7 +359,7 @@ export function DonationsTab() {
                           type="button"
                           disabled={updateStatus.isPending}
                           onClick={() => setStatus(d.id, "confirmed", d.status)}
-                          className="px-3.5 py-2 rounded-lg bg-[#1a4d3e] hover:bg-[#143d31] disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
+                          className="btn-gold min-h-11!"
                         >
                           Деньги пришли
                         </button>
@@ -385,7 +369,7 @@ export function DonationsTab() {
                           type="button"
                           disabled={updateStatus.isPending}
                           onClick={() => setStatus(d.id, "rejected", d.status)}
-                          className="px-3.5 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 disabled:opacity-60 text-xs font-bold cursor-pointer"
+                          className="btn-line min-h-11!"
                         >
                           {d.status === "confirmed" ? "Отменить" : "Не пришли"}
                         </button>
@@ -399,7 +383,7 @@ export function DonationsTab() {
                             });
                           }
                         }}
-                        className="p-2 rounded-lg text-red-700 hover:bg-red-50 cursor-pointer"
+                        className="size-11 rounded-full flex items-center justify-center text-red-800 hover:bg-red-50 cursor-pointer"
                         aria-label={`Удалить запись DON-${d.id}`}
                         title="Удалить"
                       >
@@ -414,33 +398,29 @@ export function DonationsTab() {
         )}
       </div>
 
-      {/* Two columns: Payment Requisites + Per-Section Goals */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Payment Settings */}
-        <form
-          id="donation-requisites"
-          onSubmit={handleSaveSettings}
-          className="scroll-mt-28 p-5 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-3"
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Settings className="size-4 text-[#1a4d3e]" />
-              <h3 className="text-sm font-black text-slate-900">Получатель, реквизиты и условия</h3>
+      )}
+
+      {view === "requisites" && (
+        <form onSubmit={handleSaveSettings} className="bg-white rounded-2xl p-5 sm:p-7 space-y-6">
+          <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+            <div className="max-w-2xl">
+              <h2 className="font-display font-semibold text-2xl tracking-tight">Получатель, реквизиты и условия</h2>
+              <p className="mt-1.5 text-brand/85">Эти данные увидят спонсоры на странице взноса, в оферте и в политике данных.</p>
             </div>
-            <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer">
+            <label className="min-h-11 flex items-center gap-3 font-bold cursor-pointer">
               <input
                 type="checkbox"
                 checked={settingsForm.enabled}
                 onChange={(e) => setSettingsForm({ ...settingsForm, enabled: e.target.checked })}
-                className="size-4 accent-[#1a4d3e]"
+                className="size-5 accent-brand"
               />
-              <span>Принимать взносы</span>
+              Принимать взносы
             </label>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div className="sm:col-span-2">
-              <label htmlFor="d-recipient" className="block font-bold text-slate-700 mb-1">
+              <label htmlFor="d-recipient" className="block font-bold mb-1.5">
                 Получатель: полное название юрлица
               </label>
               <input
@@ -451,13 +431,13 @@ export function DonationsTab() {
                   setSettingsForm({ ...settingsForm, recipientName: e.target.value })
                 }
                 placeholder="Учреждение «...»"
-                className="w-full px-3 py-2 rounded-xl border border-slate-300"
+                className="field"
               />
             </div>
 
             {LEGAL_FIELDS.map((f) => (
               <div key={f.key} className={f.wide ? "sm:col-span-2" : ""}>
-                <label htmlFor={`d-${f.key}`} className="block font-bold text-slate-700 mb-1">
+                <label htmlFor={`d-${f.key}`} className="block font-bold mb-1.5">
                   {f.label}
                 </label>
                 <textarea
@@ -467,35 +447,35 @@ export function DonationsTab() {
                   value={settingsForm[f.key]}
                   onChange={(e) => setSettingsForm({ ...settingsForm, [f.key]: e.target.value })}
                   placeholder={f.placeholder}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 resize-none"
+                  className="field resize-none"
                 />
               </div>
             ))}
 
             <div>
-              <label htmlFor="d-mbank" className="block font-bold text-slate-700 mb-1">MBank юрлица</label>
+              <label htmlFor="d-mbank" className="block font-bold mb-1.5">MBank юрлица</label>
               <input id="d-mbank"
                 type="text"
                 value={settingsForm.mbankPhone}
                 onChange={(e) => setSettingsForm({ ...settingsForm, mbankPhone: e.target.value })}
                 placeholder="+996 555 00 00 00"
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono"
+                className="field"
               />
             </div>
 
             <div>
-              <label htmlFor="d-odengi" className="block font-bold text-slate-700 mb-1">О!Деньги юрлица</label>
+              <label htmlFor="d-odengi" className="block font-bold mb-1.5">О!Деньги юрлица</label>
               <input id="d-odengi"
                 type="text"
                 value={settingsForm.odengiPhone}
                 onChange={(e) => setSettingsForm({ ...settingsForm, odengiPhone: e.target.value })}
                 placeholder="+996 700 00 00 00"
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono"
+                className="field"
               />
             </div>
 
-            <div className="sm:col-span-2 p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row gap-4">
-              <div className="size-28 shrink-0 self-center rounded-lg bg-white border border-slate-200 flex items-center justify-center overflow-hidden">
+            <div className="sm:col-span-2 p-4 rounded-xl bg-brand/5 flex flex-col sm:flex-row gap-4">
+              <div className="size-28 shrink-0 self-center rounded-lg bg-white border border-brand/12 flex items-center justify-center overflow-hidden">
                 {settingsForm.qrImageUrl ? (
                   <img
                     src={resolveDonationLogoUrl(settingsForm.qrImageUrl)}
@@ -505,16 +485,16 @@ export function DonationsTab() {
                 ) : settingsForm.elqrPayload ? (
                   <QRCodeSVG value={settingsForm.elqrPayload} size={104} marginSize={1} />
                 ) : (
-                  <span className="text-slate-600 text-center px-2">QR-кода нет</span>
+                  <span className="text-brand/80 text-center px-2">QR-кода нет</span>
                 )}
               </div>
               <div className="flex-1 min-w-0 space-y-2.5">
-                <p className="text-slate-700 leading-relaxed">
+                <p className="text-brand leading-relaxed">
                   Загрузите картинку QR-кода из приложения банка или вставьте платёжную ссылку: код по
                   ней сайт нарисует сам.
                 </p>
                 <div className="flex flex-wrap items-center gap-3">
-                  <label className="px-3 py-2 rounded-lg bg-[#1a4d3e] hover:bg-[#143d31] text-white font-bold cursor-pointer">
+                  <label className="btn-line min-h-11!">
                     {uploadQr.isPending ? "Загружаем..." : "Загрузить картинку"}
                     <input
                       type="file"
@@ -538,7 +518,7 @@ export function DonationsTab() {
                   )}
                 </div>
                 <div>
-                  <label htmlFor="elqr-link" className="block font-bold text-slate-700 mb-1">
+                  <label htmlFor="elqr-link" className="block font-bold mb-1.5">
                     Платёжная ссылка ЭлQR
                   </label>
                   <input
@@ -547,14 +527,14 @@ export function DonationsTab() {
                     value={settingsForm.elqrPayload}
                     onChange={(e) => setSettingsForm({ ...settingsForm, elqrPayload: e.target.value })}
                     placeholder="https://app.mbank.kg/qr/..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
+                    className="field"
                   />
                 </div>
               </div>
             </div>
 
             <div className="sm:col-span-2">
-              <label htmlFor="d-bank" className="block font-bold text-slate-700 mb-1">
+              <label htmlFor="d-bank" className="block font-bold mb-1.5">
                 Банковские реквизиты (р/с, БИК, ИНН)
               </label>
               <textarea id="d-bank"
@@ -562,37 +542,37 @@ export function DonationsTab() {
                 value={settingsForm.bankDetails}
                 onChange={(e) => setSettingsForm({ ...settingsForm, bankDetails: e.target.value })}
                 placeholder="ОАО «...», р/с ..., БИК ..."
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 resize-none"
+                className="field resize-none"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label htmlFor="d-instr" className="block font-bold text-slate-700 mb-1">Инструкция спонсорам</label>
+              <label htmlFor="d-instr" className="block font-bold mb-1.5">Инструкция спонсорам</label>
               <textarea id="d-instr"
                 rows={2}
                 value={settingsForm.instructions}
                 onChange={(e) => setSettingsForm({ ...settingsForm, instructions: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 resize-none"
+                className="field resize-none"
               />
             </div>
           </div>
 
-          <div className="space-y-2 text-xs text-slate-800">
-            <label className="flex items-start gap-2 cursor-pointer">
+          <div className="space-y-3">
+            <label className="flex items-start gap-3 cursor-pointer">
               <input
                 type="checkbox"
                 checked={settingsForm.entityAccounts}
                 onChange={(e) => setSettingsForm({ ...settingsForm, entityAccounts: e.target.checked })}
-                className="size-4 accent-[#1a4d3e] shrink-0"
+                className="size-5 mt-0.5 accent-brand shrink-0"
               />
               Все счета, кошельки и QR-код оформлены на это юрлицо, а не на человека
             </label>
-            <label className="flex items-start gap-2 cursor-pointer">
+            <label className="flex items-start gap-3 cursor-pointer">
               <input
                 type="checkbox"
                 checked={settingsForm.legalReviewed}
                 onChange={(e) => setSettingsForm({ ...settingsForm, legalReviewed: e.target.checked })}
-                className="size-4 accent-[#1a4d3e] shrink-0"
+                className="size-5 mt-0.5 accent-brand shrink-0"
               />
               <span>
                 Юрист проверил{" "}
@@ -607,76 +587,53 @@ export function DonationsTab() {
             </label>
           </div>
 
-          <button
-            type="submit"
-            disabled={updateSettings.isPending}
-            className="w-full py-2.5 rounded-xl bg-[#1a4d3e] hover:bg-[#143d31] text-white font-bold text-xs flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <Save className="size-3.5" />
-            <span>
-              {settingsSaved
-                ? "Сохранено!"
-                : updateSettings.isPending
-                ? "Сохранение..."
-                : "Сохранить"}
-            </span>
+          <button type="submit" disabled={updateSettings.isPending} className="btn-gold">
+            {settingsSaved ? "Сохранено" : updateSettings.isPending ? "Сохраняем…" : "Сохранить реквизиты"}
           </button>
         </form>
+      )}
 
-        {/* Per-section Goals */}
-        <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-3">
-          <div className="flex items-center gap-2">
-            <Target className="size-4 text-[#1a4d3e]" />
-            <h3 className="text-sm font-black text-slate-900">
-              Цели призового фонда по секциям (сом)
-            </h3>
-          </div>
-          <p className="text-xs text-slate-500">
-            Укажите целевую сумму для каждой секции (0 — без прогресс-бара цели).
+      {view === "goals" && (
+        <div className="bg-white rounded-2xl p-5 sm:p-7">
+          <h2 className="font-display font-semibold text-2xl tracking-tight">Цели по секциям</h2>
+          <p className="mt-1.5 mb-4 text-brand/85">
+            Сколько нужно собрать на призы. На странице взноса появится полоса с прогрессом. Ноль убирает цель.
           </p>
-
-          <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
+          <ul className="divide-y divide-brand/12">
             {(summary?.sections ?? []).map((s) => (
-              <div
-                key={s.sectionId}
-                className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="font-bold text-slate-800 truncate">
-                    №{s.sectionId}: {s.sectionTitle}
-                  </div>
-                  <div className="text-[10px] text-slate-500">
-                    Собрано: <strong>{formatSom(s.raisedAmount)}</strong>
-                  </div>
+              <li key={s.sectionId} className="py-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+                <div className="min-w-0 flex-1 basis-72">
+                  <p className="font-semibold leading-snug">{s.sectionTitle}</p>
+                  <p className="text-sm text-brand/80">Собрано {formatSom(s.raisedAmount)}</p>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
+                <form
+                  className="flex items-center gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handleSaveGoal(s.sectionId);
+                  }}
+                >
                   <input
                     type="number"
                     min={0}
                     step={500}
                     value={goalDrafts[s.sectionId] ?? "0"}
-                    onChange={(e) =>
-                      setGoalDrafts({ ...goalDrafts, [s.sectionId]: e.target.value })
-                    }
+                    onChange={(e) => setGoalDrafts({ ...goalDrafts, [s.sectionId]: e.target.value })}
                     aria-label={`Цель, сом: ${s.sectionTitle}`}
-                    className="w-24 px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-xs text-right"
+                    className="field w-32! text-right tabular-nums"
                   />
-                  <button
-                    type="button"
-                    onClick={() => handleSaveGoal(s.sectionId)}
-                    className="px-2.5 py-1 rounded-lg bg-[#1a4d3e] hover:bg-[#143d31] text-white font-bold text-[11px] cursor-pointer"
-                  >
-                    {savedGoalId === s.sectionId ? "✓" : "Ок"}
+                  <button type="submit" className="btn-line w-32">
+                    {savedGoalId === s.sectionId ? "Сохранено" : "Сохранить"}
                   </button>
-                </div>
-              </div>
+                </form>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
-      </div>
+      )}
 
-      <ExpensesPanel />
-      <DonationJournal />
-    </div>
+      {view === "expenses" && <ExpensesPanel />}
+      {view === "journal" && <DonationJournal />}
+    </>
   );
 }

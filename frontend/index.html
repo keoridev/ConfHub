@@ -4,9 +4,15 @@
     <meta charset="UTF-8" />
     <!-- Browser page translation rewrites React-managed DOM and crashes the app -->
     <meta name="google" content="notranslate" />
-    <link rel="icon" type="image/jpeg" href="/logo.jpg" />
+    <link rel="icon" type="image/png" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Conf-Hub — Научно-практическая конференция 2026</title>
+    <title>Conf-Hub</title>
+    <script>
+      // The conference colours, remembered so the page does not flash in another theme
+      try { document.documentElement.dataset.theme = localStorage.getItem("confhub-theme") || ""; } catch {}
+    </script>
   </head>
   <body>
     <div id="root" class="notranslate"></div>

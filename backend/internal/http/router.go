@@ -25,6 +25,10 @@ func NewRouter(h *Handler, jwtSecret string, db *repo.DB, corsOrigins []string) 
 
 	r.GET("/api/conferences", h.ListConferences)
 	r.GET("/api/conferences/current", h.GetCurrentConference)
+	r.GET("/api/push/key", h.GetPushKey)
+	r.POST("/api/reminders/lookup", h.ListReminders)
+	r.PUT("/api/talks/:id/reminder", h.SaveReminder)
+	r.DELETE("/api/talks/:id/reminder", h.DeleteReminder)
 	r.GET("/api/sections", h.ListSections)
 	r.GET("/api/rooms", h.ListRooms)
 	r.GET("/api/donations/summary", h.GetDonationSummary)
@@ -106,6 +110,7 @@ func NewRouter(h *Handler, jwtSecret string, db *repo.DB, corsOrigins []string) 
 				admin.POST("/api/admin/conferences", h.AdminCreateConference)
 				admin.PATCH("/api/admin/conferences/:id", h.AdminUpdateConference)
 				admin.PUT("/api/admin/conferences/:id/schedule", h.AdminUpdateConferenceSchedule)
+				admin.PUT("/api/admin/conferences/:id/page", h.AdminUpdateConferencePage)
 				admin.DELETE("/api/admin/conferences/:id", h.AdminDeleteConference)
 
 				// Sections

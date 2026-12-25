@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import type { Section } from "~entities/talk/model/types";
-import { getSectionMeta } from "~shared/lib";
+import { getSectionMeta, sectionInk } from "~shared/lib";
 
 interface SectionPickerProps {
   sections: Section[];
@@ -34,32 +34,32 @@ export function SectionPicker({ sections, value, onChange, error }: SectionPicke
 
   return (
     <div id="field-sectionId" className="scroll-mt-24">
-      <p id="section-label" className="text-sm font-bold text-[#1a4d3e] mb-1.5">
+      <p id="section-label" className="font-bold mb-2">
         Секция
       </p>
 
       {selected && !isOpen ? (
-        <div className="flex items-center gap-3 p-3.5 rounded-xl border-2 border-[#1a4d3e] bg-[#1a4d3e]/5">
-          <SectionIcon title={selected.title} />
-          <div className="min-w-0 flex-1 text-[#1a4d3e]">
-            <p className="text-sm font-bold leading-snug">{selected.title}</p>
+        <div className="flex items-center gap-3 p-3.5 rounded-xl bg-brand/8">
+          <SectionIcon section={selected} />
+          <div className="min-w-0 flex-1 text-brand">
+            <p className="font-bold leading-snug">{selected.title}</p>
             {selected.supervisor && (
-              <p className="text-xs text-[#1a4d3e]/75 mt-0.5">Ответственный: {selected.supervisor}</p>
+              <p className="text-sm text-brand/80 mt-0.5">Ответственный: {selected.supervisor}</p>
             )}
           </div>
           <button
             ref={changeRef}
             type="button"
             onClick={() => setIsOpen(true)}
-            className="shrink-0 text-sm font-bold text-[#1a4d3e] underline underline-offset-4 cursor-pointer p-1"
+            className="shrink-0 font-bold text-brand underline underline-offset-4 cursor-pointer p-1"
           >
             Изменить
           </button>
         </div>
       ) : (
-        <div className={`rounded-xl border bg-white overflow-hidden ${error ? "border-red-600" : "border-[#1a4d3e]/30"}`}>
-          <div className="relative border-b border-[#1a4d3e]/15">
-            <Search aria-hidden className="size-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#1a4d3e]/50 pointer-events-none" />
+        <div className={`rounded-xl border-[1.5px] bg-white overflow-hidden ${error ? "border-red-600" : "border-brand/28"}`}>
+          <div className="relative border-b border-brand/15">
+            <Search aria-hidden className="size-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-brand/70 pointer-events-none" />
             <input
               type="search"
               value={search}
@@ -70,10 +70,10 @@ export function SectionPicker({ sections, value, onChange, error }: SectionPicke
               }}
               aria-label="Найти секцию"
               placeholder="Найти по названию или ответственному"
-              className="w-full pl-10 pr-4 py-3 text-base sm:text-sm text-[#1a4d3e] placeholder:text-[#1a4d3e]/55 bg-transparent focus:outline-none focus:bg-[#1a4d3e]/4"
+              className="w-full pl-10 pr-4 py-3 min-h-12 placeholder:text-brand/65 bg-transparent focus:outline-none focus:bg-brand/4"
             />
           </div>
-          <ul aria-labelledby="section-label" className="max-h-96 overflow-y-auto divide-y divide-[#1a4d3e]/10">
+          <ul aria-labelledby="section-label" className="max-h-96 overflow-y-auto divide-y divide-brand/10">
             {visible.map((s) => (
               <li key={s.id}>
                 <button
@@ -88,41 +88,40 @@ export function SectionPicker({ sections, value, onChange, error }: SectionPicke
                     pickedByUser.current = true;
                     onChange(String(s.id));
                   }}
-                  className={`w-full flex items-center gap-3 px-3.5 py-3 text-left text-[#1a4d3e] cursor-pointer hover:bg-[#1a4d3e]/6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1a4d3e] ${
-                    String(s.id) === value ? "bg-[#1a4d3e]/8" : ""
+                  className={`w-full flex items-center gap-3 px-3.5 py-3 text-left text-brand cursor-pointer hover:bg-brand/6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${
+                    String(s.id) === value ? "bg-brand/8" : ""
                   }`}
                 >
-                  <SectionIcon title={s.title} />
+                  <SectionIcon section={s} />
                   <span className="min-w-0">
-                    <span className="block text-sm font-semibold leading-snug">{s.title}</span>
-                    {s.supervisor && <span className="block text-xs text-[#1a4d3e]/75 mt-0.5">{s.supervisor}</span>}
+                    <span className="block font-semibold leading-snug">{s.title}</span>
+                    {s.supervisor && <span className="block text-sm text-brand/80 mt-0.5">{s.supervisor}</span>}
                   </span>
                 </button>
               </li>
             ))}
             {visible.length === 0 && (
-              <li className="px-4 py-6 text-sm text-center text-[#1a4d3e]">
+              <li className="px-4 py-6 text-sm text-center text-brand">
                 {q ? "Такой секции нет. Попробуйте другое слово." : "Секции ещё не добавлены."}
               </li>
             )}
           </ul>
         </div>
       )}
-      {error && <p className="text-xs text-red-700 font-semibold mt-1.5">{error}</p>}
+      {error && <p className="text-sm text-red-700 font-semibold mt-1.5">{error}</p>}
     </div>
   );
 }
 
-function SectionIcon({ title }: { title: string }) {
-  const meta = getSectionMeta(title);
-  const Icon = meta.icon;
+function SectionIcon({ section }: { section: Section }) {
+  const { icon: Icon } = getSectionMeta(section.title);
   return (
     <span
       aria-hidden
-      className="size-9 rounded-lg flex items-center justify-center text-white shrink-0"
-      style={{ backgroundColor: meta.bgColor || "#1a4d3e" }}
+      className="size-10 rounded-full flex items-center justify-center text-white shrink-0"
+      style={{ backgroundColor: sectionInk(section) }}
     >
-      <Icon className="size-4" />
+      <Icon className="size-5" />
     </span>
   );
 }

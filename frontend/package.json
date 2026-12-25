@@ -10,6 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/geologica": "^6.0.0",
+    "@fontsource-variable/golos-text": "^6.0.0",
     "@heroui/react": "^3.2.6",
     "@heroui/system": "^2.4.28",
     "@heroui/theme": "^2.4.26",

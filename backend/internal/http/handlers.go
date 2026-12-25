@@ -360,6 +360,10 @@ func (h *Handler) CreateTalk(c *gin.Context) {
 	talk, err := h.svc.CreateTalk(c.Request.Context(), user, req)
 	if err != nil {
 		errMsg := err.Error()
+		if errMsg == "SUBMISSIONS_CLOSED" {
+			mw.WriteError(c, http.StatusConflict, "SUBMISSIONS_CLOSED", "приём заявок закрыт")
+			return
+		}
 		if errMsg == "TALK_LIMIT_REACHED" {
 			mw.WriteError(c, http.StatusConflict, "TALK_LIMIT_REACHED", "превышен лимит заявок на конференцию")
 			return

@@ -587,6 +587,21 @@ func (s *Service) CreateTalk(ctx context.Context, user *models.User, req CreateT
 		conferenceID = conf.ID
 	}
 
+	// Admins may still add a late talk by hand
+	if user.Role != "admin" {
+		conf, err := s.DB.GetConference(ctx, conferenceID)
+		if err != nil || conf == nil {
+			return nil, fmt.Errorf("конференция не найдена")
+		}
+		schedule := models.DefaultScheduleSettings()
+		if conf.Schedule != nil {
+			schedule = *conf.Schedule
+		}
+		if !schedule.SubmissionsOpen(time.Now()) {
+			return nil, fmt.Errorf("SUBMISSIONS_CLOSED")
+		}
+	}
+
 	if user.Role == "student" {
 		count, err := s.DB.CountTalksByAuthorAndConference(ctx, user.ID, conferenceID)
 		if err != nil {
