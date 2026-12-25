@@ -1,605 +1,223 @@
-import { useState, useEffect } from "react";
-import { useNavigate, useSearchParams, Link } from "react-router-dom";
-import { useCurrentUserQuery, useLoginMutation, useRegisterMutation } from "~entities/talk/api/queries";
-import { pathKeys } from "~shared/lib";
-import {
-  Eye,
-  EyeOff,
-  LogIn,
-  Sparkles,
-  ArrowLeft,
-  GraduationCap,
-  User as UserIcon,
-  Lock,
-  UserPlus,
-  Mail,
-  UserCheck,
-  School,
-  Briefcase,
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
+import { useCurrentUserQuery, useLoginMutation, useRegisterMutation } from "~entities/talk/api/queries";
+import type { User } from "~entities/talk/model/types";
+import { pathKeys } from "~shared/lib";
+import { apiError } from "~shared/lib/apiError";
+import { Field, PasswordField } from "~shared/ui";
+import { AuthScreen } from "~widgets/conference-view";
+
+type Mode = "login" | "register";
+
+/** Where a person goes after signing in; only addresses of this site are allowed */
+function homeFor(user: User, redirect: string | null) {
+  if (user.mustChangePassword) return pathKeys.changePassword;
+  if (redirect && /^\/(?![/\\])/.test(redirect)) return redirect;
+  return user.role === "admin" ? pathKeys.admin : user.role === "jury" ? pathKeys.jury : pathKeys.submission;
+}
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const redirectUrl = searchParams.get("redirect");
-  const tabParam = searchParams.get("tab");
+  const [params, setParams] = useSearchParams();
+  const { data: user } = useCurrentUserQuery();
+  const mode: Mode = params.get("tab") === "register" ? "register" : "login";
+  const redirect = params.get("redirect");
 
-  const [authTab, setAuthTab] = useState<"login" | "register">(
-    tabParam === "register" ? "register" : "login"
-  );
-  const [login, setLogin] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  // Registration state
-  const [regFullName, setRegFullName] = useState("");
-  const [regUniversity, setRegUniversity] = useState("");
-  const [regType, setRegType] = useState<"student" | "participant">("student");
-  const [regGroup, setRegGroup] = useState("");
-  const [regPosition, setRegPosition] = useState("");
-  const [regLogin, setRegLogin] = useState("");
-  const [regEmail, setRegEmail] = useState("");
-  const [regPassword, setRegPassword] = useState("");
-  const [regConfirmPassword, setRegConfirmPassword] = useState("");
-  const [regShowPassword, setRegShowPassword] = useState(false);
-
+  // Already signed in, or has just signed in below
   useEffect(() => {
-    if (tabParam === "register" || tabParam === "login") {
-      setAuthTab(tabParam);
-    }
-  }, [tabParam]);
+    if (user) navigate(homeFor(user, redirect), { replace: true });
+  }, [user, redirect, navigate]);
 
-  const { data: currentUser } = useCurrentUserQuery();
-  const loginMutation = useLoginMutation();
-  const registerMutation = useRegisterMutation();
-
-  // If already logged in, redirect to the appropriate page
-  useEffect(() => {
-    if (currentUser) {
-      if (currentUser.mustChangePassword) {
-        navigate(pathKeys.changePassword, { replace: true });
-      } else if (redirectUrl) {
-        navigate(redirectUrl, { replace: true });
-      } else if (currentUser.role === "admin") {
-        navigate(pathKeys.admin, { replace: true });
-      } else if (currentUser.role === "jury") {
-        navigate(pathKeys.jury, { replace: true });
-      } else {
-        navigate(pathKeys.submission, { replace: true });
-      }
-    }
-  }, [currentUser, navigate, redirectUrl]);
-
-
-  const handleManualSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMessage(null);
-    try {
-      const data = await loginMutation.mutateAsync({ login, password });
-      toast.success(
-        `Добро пожаловать, ${data.user.fullName || data.user.login}!`
-      );
-
-      if (data.user.mustChangePassword) {
-        navigate(pathKeys.changePassword);
-      } else if (redirectUrl) {
-        navigate(redirectUrl);
-      } else if (data.user.role === "admin") {
-        navigate(pathKeys.admin);
-      } else if (data.user.role === "jury") {
-        navigate(pathKeys.jury);
-      } else {
-        navigate(pathKeys.submission);
-      }
-    } catch (error: any) {
-      const msg =
-        error.response?.data?.error?.message ||
-        "Неверный логин или пароль. Пожалуйста, проверьте данные.";
-      setErrorMessage(msg);
-      toast.error(msg);
-    }
+  const setMode = (next: Mode) => {
+    const p = new URLSearchParams(params);
+    p.set("tab", next);
+    setParams(p, { replace: true });
   };
 
-  const handleRegisterSubmit = async (e: React.FormEvent) => {
+  return (
+    <AuthScreen>
+      <div role="group" aria-label="Вход или регистрация" className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-brand/10">
+        {(["login", "register"] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            aria-pressed={m === mode}
+            onClick={() => setMode(m)}
+            className={`h-11 rounded-xl font-bold cursor-pointer transition-colors ${m === mode ? "bg-white" : "text-brand/85 hover:bg-white/50"}`}
+          >
+            {m === "login" ? "Вход" : "Регистрация"}
+          </button>
+        ))}
+      </div>
+      {mode === "login" ? <LoginForm /> : <RegisterForm />}
+    </AuthScreen>
+  );
+}
+
+function FormError({ children }: { children: string }) {
+  return (
+    <p role="alert" className="rounded-xl bg-red-50 text-red-900 font-semibold p-4">
+      {children}
+    </p>
+  );
+}
+
+function LoginForm() {
+  const login = useLoginMutation();
+  const [form, setForm] = useState({ login: "", password: "" });
+  const [error, setError] = useState("");
+
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMessage(null);
-
-    if (!regFullName.trim()) {
-      const msg = "Пожалуйста, введите ваше ФИО";
-      setErrorMessage(msg);
-      toast.error(msg);
-      return;
-    }
-    if (!regLogin.trim()) {
-      const msg = "Пожалуйста, укажите желаемый логин";
-      setErrorMessage(msg);
-      toast.error(msg);
-      return;
-    }
-    if (regType === "student" && !regGroup.trim()) {
-      const msg = "Укажите вашу учебную группу";
-      setErrorMessage(msg);
-      toast.error(msg);
-      return;
-    }
-    if (regType === "participant" && !regPosition.trim()) {
-      const msg = "Укажите вашу должность или учёную степень";
-      setErrorMessage(msg);
-      toast.error(msg);
-      return;
-    }
-    if (regPassword.length < 6) {
-      const msg = "Пароль должен содержать не менее 6 символов";
-      setErrorMessage(msg);
-      toast.error(msg);
-      return;
-    }
-    if (regPassword !== regConfirmPassword) {
-      const msg = "Пароли не совпадают";
-      setErrorMessage(msg);
-      toast.error(msg);
-      return;
-    }
-
+    setError("");
     try {
-      const data = await registerMutation.mutateAsync({
-        fullName: regFullName.trim(),
-        login: regLogin.trim(),
-        password: regPassword,
-        university: regUniversity.trim() || undefined,
-        participantType: regType,
-        groupName: regType === "student" ? regGroup.trim() || undefined : undefined,
-        position: regType === "participant" ? regPosition.trim() || undefined : undefined,
-        email: regEmail.trim() || undefined,
-      });
-
-      toast.success(
-        `Регистрация успешна! Добро пожаловать, ${data.user.fullName || data.user.login}!`
-      );
-
-      if (redirectUrl) {
-        navigate(redirectUrl);
-      } else {
-        navigate(pathKeys.submission);
-      }
-    } catch (error: any) {
-      const msg =
-        error.response?.data?.error?.message ||
-        "Ошибка при регистрации. Возможно, логин уже занят.";
-      setErrorMessage(msg);
-      toast.error(msg);
+      const { user } = await login.mutateAsync(form);
+      toast.success(`Здравствуйте, ${user.fullName || user.login}!`);
+    } catch (err) {
+      setError(apiError(err, "Не получилось войти. Проверьте логин, пароль и связь с интернетом."));
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#f5f3ed] text-[#1a4d3e] flex flex-col justify-between selection:bg-[#d4a84b]/30">
-      <header className="w-full max-w-6xl mx-auto px-4 py-4 sm:py-6 flex items-center justify-between gap-3">
-        <Link
-          to={pathKeys.conference.build("demo")}
-          className="inline-flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-semibold text-[#1a4d3e]/80 hover:text-[#1a4d3e] transition-colors shrink-0"
-        >
-          <ArrowLeft className="size-4" />
-          <span className="hidden sm:inline">К расписанию конференции</span>
-          <span className="sm:hidden">Назад</span>
-        </Link>
+    <form onSubmit={submit} className="mt-8 space-y-5">
+      <h1 className="font-display font-semibold text-3xl sm:text-4xl tracking-[-0.03em]">С возвращением</h1>
+      <Field label="Логин">
+        <input
+          required
+          className="field"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={form.login}
+          onChange={(e) => setForm({ ...form, login: e.target.value })}
+        />
+      </Field>
+      <PasswordField
+        label="Пароль"
+        autoComplete="current-password"
+        value={form.password}
+        onChange={(e) => setForm({ ...form, password: e.target.value })}
+      />
+      {error && <FormError>{error}</FormError>}
+      <button type="submit" disabled={login.isPending} className="btn-gold w-full">
+        {login.isPending ? "Входим…" : "Войти"}
+      </button>
+      <p className="text-brand/80">Забыли пароль? Обратитесь в оргкомитет, вам выдадут временный.</p>
+    </form>
+  );
+}
 
-        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-          <img
-            src="/logo.jpg"
-            alt="Logo"
-            className="size-6 sm:size-7 rounded-lg object-cover border border-[#1a4d3e]/15"
-          />
-          <span className="font-bold text-xs sm:text-sm tracking-tight text-[#1a4d3e]">
-            Conf-Hub 2026
-          </span>
-        </div>
-      </header>
+function RegisterForm() {
+  const register = useRegisterMutation();
+  const [isStudent, setIsStudent] = useState(true);
+  const [form, setForm] = useState({
+    fullName: "",
+    university: "",
+    group: "",
+    position: "",
+    login: "",
+    email: "",
+    password: "",
+    repeat: "",
+  });
+  const [error, setError] = useState("");
+  const input = (name: keyof typeof form) => ({
+    className: "field",
+    value: form[name],
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [name]: e.target.value }),
+  });
 
-      <main className="flex-1 flex items-center justify-center px-4 py-8">
-        <div className="w-full max-w-5xl space-y-6 sm:space-y-8">
-          {/* Auth Mode Tabs Switcher */}
-          <div className="flex justify-center w-full px-2">
-            <div className="grid grid-cols-2 w-full max-w-md p-1 sm:p-1.5 rounded-2xl bg-white border border-[#1a4d3e]/15 shadow-xs gap-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthTab("login");
-                  setErrorMessage(null);
-                }}
-                className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer text-center ${
-                  authTab === "login"
-                    ? "bg-[#1a4d3e] text-white shadow-xs"
-                    : "text-[#1a4d3e]/80 hover:text-[#1a4d3e] hover:bg-[#1a4d3e]/5"
-                }`}
-              >
-                <LogIn className="size-3.5 sm:size-4 shrink-0" />
-                <span className="truncate">Вход в систему</span>
-              </button>
+  const problem = () => {
+    if (!form.fullName.trim()) return "Напишите фамилию и имя";
+    if (isStudent && !form.group.trim()) return "Напишите учебную группу";
+    if (!isStudent && !form.position.trim()) return "Напишите должность или учёную степень";
+    if (!form.login.trim()) return "Придумайте логин";
+    if (form.password.length < 6) return "В пароле должно быть не меньше 6 символов";
+    if (form.password !== form.repeat) return "Пароли не совпадают";
+    return "";
+  };
 
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthTab("register");
-                  setErrorMessage(null);
-                }}
-                className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer text-center ${
-                  authTab === "register"
-                    ? "bg-[#1a4d3e] text-white shadow-xs"
-                    : "text-[#1a4d3e]/80 hover:text-[#1a4d3e] hover:bg-[#1a4d3e]/5"
-                }`}
-              >
-                <UserPlus className="size-3.5 sm:size-4 shrink-0" />
-                <span className="truncate">Регистрация</span>
-              </button>
-            </div>
-          </div>
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const found = problem();
+    setError(found);
+    if (found) return;
+    try {
+      const { user } = await register.mutateAsync({
+        fullName: form.fullName.trim(),
+        login: form.login.trim(),
+        password: form.password,
+        university: form.university.trim() || undefined,
+        participantType: isStudent ? "student" : "participant",
+        groupName: isStudent ? form.group.trim() : undefined,
+        position: isStudent ? undefined : form.position.trim(),
+        email: form.email.trim() || undefined,
+      });
+      toast.success(`Аккаунт создан. Здравствуйте, ${user.fullName || user.login}!`);
+    } catch (err) {
+      setError(apiError(err, "Аккаунт не создан. Возможно, такой логин уже занят."));
+    }
+  };
 
-          {/* Header Title */}
-          <div className="text-center max-w-2xl mx-auto space-y-2.5 sm:space-y-3 px-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-wide uppercase bg-[#1a4d3e]/10 text-[#1a4d3e] border border-[#1a4d3e]/15">
-              <Sparkles className="size-3 text-[#d4a84b]" />
-              {authTab === "login" ? "Авторизация в системе" : "Новый участник конференции"}
-            </span>
-            <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#1a4d3e] leading-tight">
-              {authTab === "login" ? "Вход в личный кабинет" : "Регистрация докладчика"}
-            </h1>
-            <p className="text-sm sm:text-base text-[#1a4d3e]/80 leading-relaxed">
-              {authTab === "login"
-                ? "Введите логин и пароль вашей учётной записи для доступа к системе."
-                : "Студенты и участники (преподаватели, доценты и др.) — создайте аккаунт для подачи тезисов, загрузки докладов и AI-экспресс-проверки."}
-            </p>
-          </div>
+  return (
+    <form onSubmit={submit} noValidate className="mt-8 space-y-5">
+      <h1 className="font-display font-semibold text-3xl sm:text-4xl tracking-[-0.03em]">Аккаунт докладчика</h1>
+      <p className="text-brand/85 leading-relaxed">
+        Нужен, чтобы подать заявку и следить за решением жюри. Программу можно смотреть и без него.
+      </p>
 
-          {errorMessage && (
-            <div className="max-w-xl mx-auto p-4 rounded-2xl bg-danger/10 border border-danger/20 text-danger text-sm flex items-start gap-3">
-              <div className="size-2 rounded-full bg-danger mt-1.5 shrink-0" />
-              <span>{errorMessage}</span>
-            </div>
-          )}
+      <div role="radiogroup" aria-label="Кто вы" className="grid grid-cols-2 gap-3">
+        {[
+          { on: true, name: "Студент", note: "указывает группу" },
+          { on: false, name: "Преподаватель или гость", note: "указывает должность" },
+        ].map((o) => (
+          <button
+            key={o.name}
+            type="button"
+            role="radio"
+            aria-checked={isStudent === o.on}
+            onClick={() => setIsStudent(o.on)}
+            className={`rounded-xl px-4 py-3 text-left cursor-pointer bg-white transition-shadow ${
+              isStudent === o.on ? "ring-2 ring-brand" : "ring-1 ring-brand/25 hover:ring-brand/60"
+            }`}
+          >
+            <span className="block font-bold leading-snug">{o.name}</span>
+            <span className="block text-sm text-brand/80">{o.note}</span>
+          </button>
+        ))}
+      </div>
 
-          {authTab === "register" ? (
-            /* REGISTRATION CARD */
-            <div className="max-w-xl mx-auto bg-white rounded-3xl border-2 border-[#1a4d3e]/15 p-6 sm:p-8 shadow-lg shadow-[#1a4d3e]/5 animate-in fade-in duration-200">
-              <form onSubmit={handleRegisterSubmit} className="space-y-4 sm:space-y-5">
-                <div>
-                  <span className="block text-xs font-bold uppercase tracking-wider text-[#1a4d3e] mb-1.5">
-                    Я регистрируюсь как <span className="text-danger">*</span>
-                  </span>
-                  <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#f5f3ed]/60 border border-[#1a4d3e]/20">
-                    {(
-                      [
-                        { value: "student", label: "Студент", hint: "укажете группу", icon: GraduationCap },
-                        { value: "participant", label: "Участник", hint: "преподаватель, доцент и др.", icon: Briefcase },
-                      ] as const
-                    ).map((opt) => (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => {
-                          setRegType(opt.value);
-                          setErrorMessage(null);
-                        }}
-                        aria-pressed={regType === opt.value}
-                        className={`flex flex-col items-center justify-center gap-0.5 px-2 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                          regType === opt.value
-                            ? "bg-[#1a4d3e] text-white shadow-xs"
-                            : "text-[#1a4d3e]/80 hover:text-[#1a4d3e] hover:bg-[#1a4d3e]/5"
-                        }`}
-                      >
-                        <span className="flex items-center gap-1.5">
-                          <opt.icon className="size-4 shrink-0" />
-                          {opt.label}
-                        </span>
-                        <span className={`text-[10px] font-medium ${regType === opt.value ? "text-white/75" : "text-[#1a4d3e]/75"}`}>
-                          {opt.hint}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[#1a4d3e] mb-1.5">
-                      ФИО докладчика (полностью) <span className="text-danger">*</span>
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/75">
-                        <UserIcon className="size-4" />
-                      </div>
-                      <input
-                        type="text"
-                        required
-                        value={regFullName}
-                        onChange={(e) => setRegFullName(e.target.value)}
-                        placeholder="Например: Болотбек Атай"
-                        className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#f5f3ed]/60 border border-[#1a4d3e]/20 text-sm text-[#1a4d3e] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e] focus:bg-white transition-all font-medium"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[#1a4d3e] mb-1.5">
-                      Учебное заведение / ВУЗ
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/75">
-                        <School className="size-4" />
-                      </div>
-                      <input
-                        type="text"
-                        value={regUniversity}
-                        onChange={(e) => setRegUniversity(e.target.value)}
-                        placeholder="Например: МУИТ"
-                        className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#f5f3ed]/60 border border-[#1a4d3e]/20 text-sm text-[#1a4d3e] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e] focus:bg-white transition-all font-medium"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {regType === "student" ? (
-                    <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-[#1a4d3e] mb-1.5">
-                        Учебная группа <span className="text-danger">*</span>
-                      </label>
-                      <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/75">
-                          <GraduationCap className="size-4" />
-                        </div>
-                        <input
-                          type="text"
-                          required
-                          value={regGroup}
-                          onChange={(e) => setRegGroup(e.target.value)}
-                          placeholder="Например: ИС-22 или 2 курс"
-                          className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#f5f3ed]/60 border border-[#1a4d3e]/20 text-sm text-[#1a4d3e] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e] focus:bg-white transition-all font-medium"
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-[#1a4d3e] mb-1.5">
-                        Должность / учёная степень <span className="text-danger">*</span>
-                      </label>
-                      <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/75">
-                          <Briefcase className="size-4" />
-                        </div>
-                        <input
-                          type="text"
-                          required
-                          value={regPosition}
-                          onChange={(e) => setRegPosition(e.target.value)}
-                          placeholder="Например: доцент кафедры, ст. преподаватель, к.э.н."
-                          className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#f5f3ed]/60 border border-[#1a4d3e]/20 text-sm text-[#1a4d3e] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e] focus:bg-white transition-all font-medium"
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[#1a4d3e] mb-1.5">
-                      Желаемый логин <span className="text-danger">*</span>
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/75">
-                        <UserCheck className="size-4" />
-                      </div>
-                      <input
-                        type="text"
-                        required
-                        value={regLogin}
-                        onChange={(e) => setRegLogin(e.target.value)}
-                        placeholder="Например: krutoi-student"
-                        className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#f5f3ed]/60 border border-[#1a4d3e]/20 text-sm text-[#1a4d3e] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e] focus:bg-white transition-all font-medium"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[#1a4d3e] mb-1.5">
-                    Email для уведомлений
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/75">
-                      <Mail className="size-4" />
-                    </div>
-                    <input
-                      type="email"
-                      value={regEmail}
-                      onChange={(e) => setRegEmail(e.target.value)}
-                      placeholder="student@example.com"
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#f5f3ed]/60 border border-[#1a4d3e]/20 text-sm text-[#1a4d3e] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e] focus:bg-white transition-all font-medium"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[#1a4d3e] mb-1.5">
-                      Пароль <span className="text-danger">*</span>
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/75">
-                        <Lock className="size-4" />
-                      </div>
-                      <input
-                        type={regShowPassword ? "text" : "password"}
-                        required
-                        minLength={6}
-                        value={regPassword}
-                        onChange={(e) => setRegPassword(e.target.value)}
-                        placeholder="Не менее 6 знаков"
-                        className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[#f5f3ed]/60 border border-[#1a4d3e]/20 text-sm text-[#1a4d3e] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e] focus:bg-white transition-all font-medium"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setRegShowPassword(!regShowPassword)}
-                    aria-label={regShowPassword ? "Скрыть пароль" : "Показать пароль"}
-                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#1a4d3e]/75 hover:text-[#1a4d3e] cursor-pointer"
-                      >
-                        {regShowPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[#1a4d3e] mb-1.5">
-                      Повтор пароля <span className="text-danger">*</span>
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/75">
-                        <Lock className="size-4" />
-                      </div>
-                      <input
-                        type={regShowPassword ? "text" : "password"}
-                        required
-                        value={regConfirmPassword}
-                        onChange={(e) => setRegConfirmPassword(e.target.value)}
-                        placeholder="Повторите пароль"
-                        className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#f5f3ed]/60 border border-[#1a4d3e]/20 text-sm text-[#1a4d3e] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e] focus:bg-white transition-all font-medium"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={registerMutation.isPending}
-                  className="w-full mt-2 py-3.5 px-4 rounded-xl bg-[#1a4d3e] hover:bg-[#143d31] text-white font-bold text-sm shadow-md shadow-[#1a4d3e]/15 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60"
-                >
-                  {registerMutation.isPending ? (
-                    <>
-                      <div className="size-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      <span>Создание аккаунта...</span>
-                    </>
-                  ) : (
-                    <>
-                      <UserPlus className="size-4 text-[#d4a84b]" />
-                      <span>Зарегистрироваться и войти</span>
-                    </>
-                  )}
-                </button>
-
-                <div className="text-center pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setAuthTab("login")}
-                    className="text-xs font-semibold text-[#1a4d3e]/80 hover:text-[#1a4d3e] transition-colors cursor-pointer"
-                  >
-                    Уже зарегистрированы? <span className="underline font-bold">Войти в систему</span>
-                  </button>
-                </div>
-              </form>
-            </div>
-          ) : (
-            /* SECURE PRODUCTION LOGIN CARD */
-            <div className="max-w-md mx-auto bg-white rounded-3xl border-2 border-[#1a4d3e]/15 p-6 sm:p-8 shadow-lg shadow-[#1a4d3e]/5 animate-in fade-in duration-200">
-              <form onSubmit={handleManualSubmit} className="space-y-4">
-                <div>
-                  <label
-                    htmlFor="manual-login"
-                    className="block text-xs font-bold uppercase tracking-wider text-[#1a4d3e] mb-1.5"
-                  >
-                    Логин <span className="text-danger">*</span>
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/75">
-                      <UserIcon className="size-4" />
-                    </div>
-                    <input
-                      id="manual-login"
-                      type="text"
-                      required
-                      autoComplete="username"
-                      value={login}
-                      onChange={(e) => setLogin(e.target.value)}
-                      placeholder="Введите ваш логин"
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#f5f3ed]/60 border border-[#1a4d3e]/20 text-sm text-[#1a4d3e] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e] focus:bg-white transition-all font-medium"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="manual-password"
-                    className="block text-xs font-bold uppercase tracking-wider text-[#1a4d3e] mb-1.5"
-                  >
-                    Пароль <span className="text-danger">*</span>
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/75">
-                      <Lock className="size-4" />
-                    </div>
-                    <input
-                      id="manual-password"
-                      type={showPassword ? "text" : "password"}
-                      required
-                      autoComplete="current-password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••"
-                      className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[#f5f3ed]/60 border border-[#1a4d3e]/20 text-sm text-[#1a4d3e] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e] focus:bg-white transition-all font-medium"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
-                      className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#1a4d3e]/75 hover:text-[#1a4d3e] cursor-pointer"
-                    >
-                      {showPassword ? (
-                        <EyeOff className="size-4" />
-                      ) : (
-                        <Eye className="size-4" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={loginMutation.isPending}
-                  className="w-full mt-2 py-3.5 px-4 rounded-xl bg-[#1a4d3e] hover:bg-[#143d31] text-white font-bold text-sm shadow-md shadow-[#1a4d3e]/15 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-                >
-                  {loginMutation.isPending ? (
-                    <>
-                      <div className="size-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      <span>Вход...</span>
-                    </>
-                  ) : (
-                    <>
-                      <LogIn className="size-4 text-[#d4a84b]" />
-                      <span>Войти в систему</span>
-                    </>
-                  )}
-                </button>
-
-                <div className="text-center pt-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthTab("register");
-                      setErrorMessage(null);
-                    }}
-                    className="text-xs font-semibold text-[#1a4d3e]/80 hover:text-[#1a4d3e] transition-colors cursor-pointer"
-                  >
-                    Нет аккаунта? <span className="underline font-bold">Зарегистрироваться как докладчик</span>
-                  </button>
-                </div>
-              </form>
-            </div>
-          )}
-        </div>
-      </main>
-
-      <footer className="w-full max-w-6xl mx-auto px-4 py-6 text-center text-xs text-[#1a4d3e]/75">
-        © 2026 Conf-Hub / COMTEHNO — Научно-практическая конференция
-      </footer>
-    </div>
+      <Field label="Фамилия, имя, отчество">
+        <input autoComplete="name" {...input("fullName")} />
+      </Field>
+      <div className="grid sm:grid-cols-2 gap-5">
+        {isStudent ? (
+          <Field label="Учебная группа">
+            <input placeholder="ИС-22" {...input("group")} />
+          </Field>
+        ) : (
+          <Field label="Должность или степень">
+            <input placeholder="Доцент кафедры" {...input("position")} />
+          </Field>
+        )}
+        <Field label="Вуз или колледж">
+          <input autoComplete="organization" placeholder="Можно не заполнять" {...input("university")} />
+        </Field>
+        <Field label="Логин" hint="С ним вы будете входить на сайт.">
+          <input autoComplete="username" autoCapitalize="none" spellCheck={false} {...input("login")} />
+        </Field>
+        <Field label="Почта" hint="Можно не заполнять.">
+          <input type="email" autoComplete="email" {...input("email")} />
+        </Field>
+        <PasswordField label="Пароль" hint="Не меньше 6 символов." autoComplete="new-password" {...input("password")} />
+        <PasswordField label="Пароль ещё раз" autoComplete="new-password" {...input("repeat")} />
+      </div>
+      {error && <FormError>{error}</FormError>}
+      <button type="submit" disabled={register.isPending} className="btn-gold w-full">
+        {register.isPending ? "Создаём аккаунт…" : "Зарегистрироваться"}
+      </button>
+    </form>
   );
 }
 

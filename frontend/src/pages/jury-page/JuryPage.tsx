@@ -1,413 +1,250 @@
-import React, { useState, useMemo, useEffect } from "react";
-import { toast } from "sonner";
-import { Clock } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { pathKeys } from "~shared/lib";
-import { ConfirmLogoutModal } from "~shared/ui";
-import {
-  useReviewTalkMutation,
-  useJuryQueueQuery,
-  useTalksQuery,
-  useRoomsQuery,
-  useSectionsQuery,
-  useCurrentUserQuery,
-  useLogout,
-} from "~entities/talk/api/queries";
-import type { Talk } from "~entities/talk/model/types";
-import {
-  buildSlots,
-  minutesToClock,
-  toLocalDayMinutes,
-  useScheduleSettingsQuery,
-} from "~entities/conference";
+import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { CircleHelp, FileText, Inbox, Search, Star, Video } from "lucide-react";
+import { useScheduleSettingsQuery } from "~entities/conference";
+import { useCurrentUserQuery, useJuryQueueQuery, useSectionsQuery } from "~entities/talk/api/queries";
 import { coAuthorLabels } from "~entities/talk/lib/coAuthors";
+import type { Talk } from "~entities/talk/model/types";
+import { getSectionMeta, sectionInk } from "~shared/lib";
+import { formatBishkekDate } from "~shared/lib/bishkekTime";
+import { STATUSES, type Decision, type TalkStatus } from "./model/types";
+import { DecisionPanel } from "./ui/DecisionPanel";
+import { JuryGuide } from "./ui/JuryGuide";
+import { TalkDossier } from "./ui/TalkDossier";
 
-import { JuryCard } from "./ui/JuryCard";
-import { JuryTalkDetailModal } from "./ui/JuryTalkDetailModal";
-import { JuryApproveModal, JuryFeedbackModal } from "./ui/JuryDecisionModal";
-import { JuryAuthGuard } from "./ui/JuryAuthGuard";
-import { JuryHeader } from "./ui/JuryHeader";
+const GUIDE_KEY = "confhub-jury-guide-seen";
+const SECTION_KEY = "confhub-jury-section";
 
-// Last room and day used when approving, kept per browser so the next approval starts there
-const LAST_APPROVE_KEY = "conf_hub_jury_last_approve";
-
-function readLastApproveChoice(): { roomId: string; date: string } | null {
+const remembered = (key: string) => {
   try {
-    const parsed = JSON.parse(localStorage.getItem(LAST_APPROVE_KEY) || "null");
-    return parsed && typeof parsed.roomId === "string" && typeof parsed.date === "string" ? parsed : null;
+    return localStorage.getItem(key) ?? "";
   } catch {
-    return null;
+    return "";
   }
-}
-
-function saveLastApproveChoice(choice: { roomId: string; date: string }) {
+};
+const remember = (key: string, value: string) => {
   try {
-    localStorage.setItem(LAST_APPROVE_KEY, JSON.stringify(choice));
+    localStorage.setItem(key, value);
   } catch {
     // storage unavailable (private mode): just don't remember
   }
-}
+};
 
+const sectionOf = (t: Talk) => String(t.sectionId ?? t.section?.id ?? "");
+const isWide = () => window.matchMedia("(min-width: 64rem)").matches;
+
+/** Queue on the left, the open talk on the right; on a phone they are two screens */
 export function JuryPage() {
   const { data: user } = useCurrentUserQuery();
-  const logout = useLogout();
-  const navigate = useNavigate();
-
-  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
-
-  const [activeTab, setActiveTab] = useState<
-    "pending_review" | "approved" | "needs_revision" | "rejected"
-  >("pending_review");
-  const [selectedSectionId, setSelectedSectionId] = useState<string>("all");
-  const [searchQuery, setSearchQuery] = useState("");
-
-  const { data: talks = [], isLoading } = useJuryQueueQuery(1, activeTab);
-  const { data: rooms = [] } = useRoomsQuery();
+  const { settings } = useScheduleSettingsQuery();
   const { data: sections = [] } = useSectionsQuery();
+  const [params, setParams] = useSearchParams();
+  const [sectionId, setSectionId] = useState(() => remembered(SECTION_KEY));
+  const [search, setSearch] = useState("");
+  const [decision, setDecision] = useState<Decision | null>(null);
+  // The guide opens by itself on the first visit
+  const [isGuideOpen, setIsGuideOpen] = useState(() => !remembered(GUIDE_KEY));
 
-  const reviewMutation = useReviewTalkMutation();
+  const status = STATUSES.find((s) => s.id === params.get("status"))?.id ?? "pending_review";
+  const queues = {
+    pending_review: useJuryQueueQuery(1, "pending_review"),
+    needs_revision: useJuryQueueQuery(1, "needs_revision"),
+    approved: useJuryQueueQuery(1, "approved"),
+    rejected: useJuryQueueQuery(1, "rejected"),
+  };
+  // A section removed since the last visit must not hide everything
+  const section = sections.length === 0 || sections.some((s) => String(s.id) === sectionId) ? sectionId : "";
+  const inSection = (s: TalkStatus) => (queues[s].data ?? []).filter((t) => !section || sectionOf(t) === section);
 
-  const [targetTalk, setTargetTalk] = useState<Talk | null>(null);
-  const [selectedDetailTalk, setSelectedDetailTalk] = useState<Talk | null>(null);
-  const [isApproveModalOpen, setIsApproveModalOpen] = useState(false);
-  const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
-  const [feedbackType, setFeedbackType] = useState<"needs_revision" | "rejected">(
-    "needs_revision"
-  );
+  const queue = queues[status];
+  const list = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return (queue.data ?? [])
+      .filter((t) => !section || sectionOf(t) === section)
+      .filter(
+        (t) =>
+          !q ||
+          [t.title, t.speakerName, t.supervisor, t.gradeOrGroup, t.university, ...coAuthorLabels(t.coAuthors)].some((x) =>
+            x?.toLowerCase().includes(q)
+          )
+      )
+      .sort((a, b) =>
+        status === "approved"
+          ? (a.startTime ?? "").localeCompare(b.startTime ?? "")
+          : a.createdAt.localeCompare(b.createdAt)
+      );
+  }, [queue.data, section, search, status]);
 
-  const [approveRoomId, setApproveRoomId] = useState("");
-  const { settings: schedule } = useScheduleSettingsQuery();
-  const [selectedDate, setSelectedDate] = useState("");
-  const [selectedSlot, setSelectedSlot] = useState("");
-  const [isKeynoteOption, setIsKeynoteOption] = useState(false);
-  const [customStartTime, setCustomStartTime] = useState("");
-  const [customEndTime, setCustomEndTime] = useState("");
+  const openId = Number(params.get("talk")) || null;
+  const chosen = list.find((t) => t.id === openId);
+  const talk = chosen ?? list[0];
 
-  const [feedbackComment, setFeedbackComment] = useState("");
-
-  const handleOpenApprove = (talk: Talk) => {
-    setTargetTalk(talk);
-    // Jury approve talks in batches for one room and day: start from the last choice
-    const last = readLastApproveChoice();
-    const lastRoom = last && rooms.some((r) => String(r.id) === last.roomId) ? last.roomId : null;
-    const lastDay = last && schedule.days.includes(last.date) ? last.date : null;
-    setApproveRoomId(
-      talk.room?.id
-        ? String(talk.room.id)
-        : lastRoom ?? (rooms[0]?.id ? String(rooms[0].id) : "1")
-    );
-    setIsKeynoteOption(Boolean(talk.isKeynote));
-    if (talk.startTime && talk.endTime) {
-      // Rescheduling: open on the talk's current day and time
-      const start = toLocalDayMinutes(talk.startTime);
-      const end = toLocalDayMinutes(talk.endTime);
-      setSelectedDate(start.day);
-      setSelectedSlot(`${minutesToClock(start.minutes)} - ${minutesToClock(end.minutes)}`);
-    } else {
-      setSelectedDate(lastDay ?? schedule.days[0] ?? "");
-      setSelectedSlot(""); // the first free slot is picked below once room and day are known
-    }
-    setIsApproveModalOpen(true);
+  const go = (next: { status?: TalkStatus; talk?: number }) => {
+    const p = new URLSearchParams();
+    const s = next.status ?? status;
+    if (s !== "pending_review") p.set("status", s);
+    if (next.talk) p.set("talk", String(next.talk));
+    setParams(p, { preventScrollReset: Boolean(next.talk) && isWide() });
+    if (next.talk && !isWide()) window.scrollTo(0, 0);
   };
 
-  // Talks already in the programme occupy their room; new slots are built around them
-  const { data: approvedTalks = [] } = useTalksQuery(1);
-  const busyInRoom = useMemo(() => {
-    if (!targetTalk || !approveRoomId || !selectedDate) return [];
-    return approvedTalks
-      .filter((t) => t.id !== targetTalk.id && String(t.room?.id) === approveRoomId && t.startTime && t.endTime)
-      .map((t) => ({ t, start: toLocalDayMinutes(t.startTime!), end: toLocalDayMinutes(t.endTime!) }))
-      .filter(({ start }) => start.day === selectedDate)
-      .map(({ t, start, end }) => ({
-        start: start.minutes,
-        end: end.minutes,
-        title: t.title,
-        isKeynote: Boolean(t.isKeynote),
-      }))
-      .sort((a, b) => a.start - b.start);
-  }, [approvedTalks, targetTalk, approveRoomId, selectedDate]);
-
-  // The open dossier follows refetched data (e.g. after toggling the key-talk mark)
-  const detailTalk = selectedDetailTalk
-    ? (Array.isArray(talks) ? talks : []).find((t) => t.id === selectedDetailTalk.id) ??
-      approvedTalks.find((t) => t.id === selectedDetailTalk.id) ??
-      selectedDetailTalk
-    : null;
-
-  const talkSlots = useMemo(
-    () => buildSlots(schedule, schedule.talkMinutes, busyInRoom),
-    [schedule, busyInRoom]
-  );
-  const keynoteSlots = useMemo(
-    () => buildSlots(schedule, schedule.keynoteMinutes, busyInRoom),
-    [schedule, busyInRoom]
-  );
-
-  // Keep the chosen slot free: when room, day or keynote changes, fall back to the first free slot
-  const ownSlot = useMemo(() => {
-    if (!targetTalk?.startTime || !targetTalk.endTime || String(targetTalk.room?.id) !== approveRoomId) return null;
-    const start = toLocalDayMinutes(targetTalk.startTime);
-    const end = toLocalDayMinutes(targetTalk.endTime);
-    return { day: start.day, slot: `${minutesToClock(start.minutes)} - ${minutesToClock(end.minutes)}` };
-  }, [targetTalk, approveRoomId]);
-
-  useEffect(() => {
-    if (!isApproveModalOpen || customStartTime) return;
-    // The talk's own current time stays valid while rescheduling within its room
-    if (ownSlot && ownSlot.day === selectedDate && ownSlot.slot === selectedSlot) return;
-    const allowed = isKeynoteOption ? [...keynoteSlots, ...talkSlots] : talkSlots;
-    if (!allowed.includes(selectedSlot)) {
-      setSelectedSlot((isKeynoteOption ? keynoteSlots : talkSlots)[0] ?? "");
-    }
-  }, [isApproveModalOpen, customStartTime, isKeynoteOption, keynoteSlots, talkSlots, selectedSlot, ownSlot, selectedDate]);
-
-  const handleConfirmApprove = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!targetTalk) return;
-
-    if (!approveRoomId) {
-      toast.error("Выберите аудиторию");
-      return;
-    }
-
-    let startIso = "";
-    let endIso = "";
-
-    if (customStartTime && customEndTime) {
-      startIso = new Date(customStartTime).toISOString();
-      endIso = new Date(customEndTime).toISOString();
-    } else {
-      if (!selectedDate || !selectedSlot) {
-        toast.error("Выберите день и время выступления");
-        return;
-      }
-      const [startH, endH] = selectedSlot.split(" - ");
-      startIso = new Date(`${selectedDate}T${startH}:00+06:00`).toISOString();
-      endIso = new Date(`${selectedDate}T${endH}:00+06:00`).toISOString();
-    }
-
-    try {
-      // One request: approval, slot and key-talk mark are saved together
-      await reviewMutation.mutateAsync({
-        id: targetTalk.id,
-        data: {
-          status: "approved",
-          roomId: Number(approveRoomId),
-          startTime: startIso,
-          endTime: endIso,
-          isKeynote: isKeynoteOption,
-        },
-      });
-      toast.success(`Доклад «${targetTalk.title}» одобрен и добавлен в расписание!`);
-      saveLastApproveChoice({ roomId: approveRoomId, date: selectedDate });
-      setIsApproveModalOpen(false);
-      setTargetTalk(null);
-    } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || "Ошибка утверждения доклада");
-    }
+  /** The decided talk leaves this list, so the next one takes its place */
+  const goNext = () => {
+    setDecision(null);
+    if (!talk) return;
+    const i = list.findIndex((t) => t.id === talk.id);
+    const next = list[i + 1] ?? list[i - 1];
+    go({ talk: isWide() ? next?.id : undefined });
   };
 
-  const handleOpenFeedback = (talk: Talk, type: "needs_revision" | "rejected") => {
-    setTargetTalk(talk);
-    setFeedbackType(type);
-    setFeedbackComment("");
-    setIsFeedbackModalOpen(true);
+  const closeGuide = () => {
+    remember(GUIDE_KEY, "1");
+    setIsGuideOpen(false);
   };
-
-  const handleConfirmFeedback = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!targetTalk) return;
-
-    if (!feedbackComment.trim()) {
-      toast.error("Укажите причину или замечания для автора");
-      return;
-    }
-
-    try {
-      await reviewMutation.mutateAsync({
-        id: targetTalk.id,
-        data: {
-          status: feedbackType,
-          juryComment: feedbackComment.trim(),
-        },
-      });
-      if (feedbackType === "needs_revision") {
-        toast.info(`Заявка «${targetTalk.title}» отправлена автору на доработку`);
-      } else {
-        toast.error(`Заявка «${targetTalk.title}» отклонена`);
-      }
-      setIsFeedbackModalOpen(false);
-      setTargetTalk(null);
-    } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || "Ошибка обновления статуса заявки");
-    }
-  };
-
-  const safeTalks = Array.isArray(talks) ? talks : [];
-
-  const filteredTalks = useMemo(() => {
-    return safeTalks.filter((t) => {
-      const secId = t.sectionId ?? t.section?.id;
-      if (selectedSectionId !== "all" && String(secId) !== selectedSectionId) {
-        return false;
-      }
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchTitle = t.title.toLowerCase().includes(q);
-        const matchSpeaker = (t.speakerName || "").toLowerCase().includes(q);
-        const matchSupervisor = (t.supervisor || "").toLowerCase().includes(q);
-        const matchGroup = (t.gradeOrGroup || "").toLowerCase().includes(q);
-        const matchUniv = (t.university || "").toLowerCase().includes(q);
-        const matchCo = coAuthorLabels(t.coAuthors).some((ca) =>
-          ca.toLowerCase().includes(q)
-        );
-        if (
-          !matchTitle &&
-          !matchSpeaker &&
-          !matchSupervisor &&
-          !matchGroup &&
-          !matchUniv &&
-          !matchCo
-        ) {
-          return false;
-        }
-      }
-      return true;
-    });
-  }, [safeTalks, selectedSectionId, searchQuery]);
-
-  const sectionCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const t of safeTalks) {
-      const secId = String(t.sectionId ?? t.section?.id);
-      counts[secId] = (counts[secId] ?? 0) + 1;
-    }
-    return counts;
-  }, [safeTalks]);
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
-      <JuryHeader
-        user={user}
-        onOpenLogout={() => setIsLogoutModalOpen(true)}
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        tabCount={safeTalks.length}
-        sections={sections}
-        selectedSectionId={selectedSectionId}
-        setSelectedSectionId={setSelectedSectionId}
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
-        sectionCounts={sectionCounts}
-        filteredCount={filteredTalks.length}
-      />
+    <div
+      className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-10 text-brand ${
+        user?.role === "admin" ? "max-md:[--tabbar:calc(4rem+env(safe-area-inset-bottom))]" : ""
+      }`}
+    >
+      <div className={chosen ? "max-lg:hidden" : ""}>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <h1 className="font-display font-semibold text-3xl sm:text-4xl tracking-[-0.03em]">Проверка заявок</h1>
+          <button type="button" onClick={() => setIsGuideOpen(true)} className="btn-line">
+            <CircleHelp aria-hidden className="size-5" />
+            Как проверять
+          </button>
+        </div>
 
-      <div className="space-y-8">
-        <JuryAuthGuard
-          user={user}
-          onOpenLogout={() => setIsLogoutModalOpen(true)}
-        />
-
-        {user && (user.role === "jury" || user.role === "admin") && (
-          <div>
-            {isLoading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {[1, 2, 3, 4, 5, 6].map((i) => (
-                  <div
-                    key={i}
-                    className="h-80 bg-white rounded-2xl border border-[#1a4d3e]/10 p-6 animate-pulse"
-                  />
-                ))}
-              </div>
-            ) : filteredTalks.length === 0 ? (
-              <div className="bg-white rounded-3xl border border-[#1a4d3e]/15 p-12 text-center space-y-4 shadow-sm">
-                <div className="size-16 rounded-2xl bg-[#1a4d3e]/10 text-[#1a4d3e] flex items-center justify-center mx-auto shadow-xs">
-                  <Clock className="size-8 text-[#d4a84b]" />
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-xl font-bold text-[#1a4d3e]">
-                    Нет докладов в этой категории
-                  </h3>
-                  <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                    {activeTab === "pending_review"
-                      ? "Все поступившие заявки обработаны. Новые заявки от студентов появятся здесь автоматически."
-                      : "В выбранной секции нет докладов с данным статусом."}
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredTalks.map((talk) => (
-                  <JuryCard
-                    key={talk.id}
-                    talk={talk}
-                    onApproveClick={handleOpenApprove}
-                    onRejectClick={(t) => handleOpenFeedback(t, "rejected")}
-                    onRevisionClick={(t) => handleOpenFeedback(t, "needs_revision")}
-                    onInspectClick={(t) => setSelectedDetailTalk(t)}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+        <div role="group" aria-label="Состояние заявок" className="mt-6 flex gap-2 overflow-x-auto py-1 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none]">
+          {STATUSES.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              aria-pressed={s.id === status}
+              onClick={() => go({ status: s.id })}
+              className={`shrink-0 h-11 px-4 rounded-full font-semibold whitespace-nowrap flex items-center gap-2 cursor-pointer transition-colors ${
+                s.id === status ? "bg-brand text-white" : "bg-white hover:bg-brand/10"
+              }`}
+            >
+              {s.label}
+              <span
+                className={`tabular-nums text-sm px-2 rounded-full ${
+                  s.id === "pending_review" && inSection(s.id).length > 0 ? "bg-gold text-brand-deep" : "opacity-85"
+                }`}
+              >
+                {inSection(s.id).length}
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
 
-      <JuryTalkDetailModal
-        talk={detailTalk}
-        isOpen={Boolean(detailTalk)}
-        onClose={() => setSelectedDetailTalk(null)}
-        onApproveClick={handleOpenApprove}
-        onRejectClick={(t) => handleOpenFeedback(t, "rejected")}
-        onRevisionClick={(t) => handleOpenFeedback(t, "needs_revision")}
-      />
+      <div className="mt-5 grid lg:grid-cols-[23rem_1fr] gap-6 items-start">
+        <div className={`min-w-0 lg:sticky lg:top-20 ${chosen ? "max-lg:hidden" : ""}`}>
+          <div className="space-y-2">
+            <select
+              aria-label="Секция"
+              value={section}
+              onChange={(e) => {
+                setSectionId(e.target.value);
+                remember(SECTION_KEY, e.target.value);
+              }}
+              className="field font-semibold cursor-pointer"
+            >
+              <option value="">Все секции</option>
+              {sections.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.title}
+                </option>
+              ))}
+            </select>
+            <label className="relative block">
+              <span className="sr-only">Поиск заявок</span>
+              <Search aria-hidden className="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-brand/70 pointer-events-none" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Тема, автор или группа"
+                className="field pl-12!"
+              />
+            </label>
+          </div>
 
-      <JuryApproveModal
-        isOpen={isApproveModalOpen}
-        onClose={() => setIsApproveModalOpen(false)}
-        targetTalk={targetTalk}
-        rooms={rooms}
-        schedule={schedule}
-        talkSlots={talkSlots}
-        keynoteSlots={keynoteSlots}
-        busyInRoom={busyInRoom}
-        approveRoomId={approveRoomId}
-        setApproveRoomId={setApproveRoomId}
-        selectedDate={selectedDate}
-        setSelectedDate={setSelectedDate}
-        selectedSlot={selectedSlot}
-        setSelectedSlot={setSelectedSlot}
-        customStartTime={customStartTime}
-        setCustomStartTime={setCustomStartTime}
-        setCustomEndTime={setCustomEndTime}
-        isKeynoteOption={isKeynoteOption}
-        setIsKeynoteOption={setIsKeynoteOption}
-        onConfirm={handleConfirmApprove}
-        isPending={reviewMutation.isPending}
-      />
+          {queue.isLoading ? (
+            <div role="status" aria-label="Загрузка заявок" className="mt-4 h-96 rounded-2xl bg-white animate-pulse" />
+          ) : (
+            list.length > 0 && (
+              <ul className="mt-4 bg-white rounded-2xl overflow-y-auto divide-y divide-brand/12 lg:max-h-[calc(100vh-14.5rem)]">
+                {list.map((t) => (
+                  <li key={t.id}>
+                    <QueueRow talk={t} isOpen={t.id === talk?.id} onOpen={() => go({ talk: t.id })} />
+                  </li>
+                ))}
+              </ul>
+            )
+          )}
+        </div>
 
-      <JuryFeedbackModal
-        isOpen={isFeedbackModalOpen}
-        onClose={() => setIsFeedbackModalOpen(false)}
-        targetTalk={targetTalk}
-        feedbackType={feedbackType}
-        setFeedbackType={setFeedbackType}
-        feedbackComment={feedbackComment}
-        setFeedbackComment={setFeedbackComment}
-        onConfirm={handleConfirmFeedback}
-        isPending={reviewMutation.isPending}
-      />
+        <div className={`min-w-0 ${chosen ? "" : list.length > 0 ? "max-lg:hidden" : ""}`}>
+          {talk ? (
+            <TalkDossier key={talk.id} talk={talk} onDecide={setDecision} onBack={() => go({})} onDeleted={goNext} />
+          ) : (
+            !queue.isLoading && (
+              <div className="bg-white rounded-2xl p-8 sm:p-14">
+                <Inbox aria-hidden className="size-10" strokeWidth={1.5} />
+                <h2 className="mt-4 font-display font-semibold text-2xl tracking-tight">
+                  {queue.isError ? "Заявки не загрузились" : search ? "Ничего не нашлось" : "Здесь пусто"}
+                </h2>
+                <p className="mt-2 text-brand/85 max-w-md">
+                  {queue.isError
+                    ? "Проверьте связь и обновите страницу."
+                    : search
+                    ? "Попробуйте другое слово или посмотрите в других состояниях."
+                    : STATUSES.find((s) => s.id === status)!.empty}
+                  {!queue.isError && section && " Выбрана одна секция: в других заявки могут быть."}
+                </p>
+              </div>
+            )
+          )}
+        </div>
+      </div>
 
-      <ConfirmLogoutModal
-        isOpen={isLogoutModalOpen}
-        onClose={() => setIsLogoutModalOpen(false)}
-        onConfirm={() => {
-          logout();
-          navigate(pathKeys.login);
-        }}
-        user={user}
-      />
+      {talk && decision && (
+        <DecisionPanel talk={talk} decision={decision} onClose={() => setDecision(null)} onDone={goNext} />
+      )}
+      <JuryGuide isOpen={isGuideOpen} onClose={closeGuide} schedule={settings} />
     </div>
+  );
+}
+
+function QueueRow({ talk, isOpen, onOpen }: { talk: Talk; isOpen: boolean; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-current={isOpen}
+      className={`relative w-full text-left pl-5 pr-4 py-3.5 cursor-pointer transition-colors ${
+        isOpen ? "lg:bg-brand/10" : "hover:bg-brand/5"
+      }`}
+    >
+      <span
+        aria-hidden
+        className="absolute left-0 inset-y-0 w-1.5"
+        style={{ backgroundColor: sectionInk(talk.section ?? { id: talk.sectionId }) }}
+      />
+      <span className="block font-semibold leading-snug line-clamp-2">{talk.title}</span>
+      <span className="block mt-1 text-sm text-brand/85 truncate">{talk.speakerName}</span>
+      <span className="mt-1 flex items-center gap-3 text-sm text-brand/75">
+        <span className="truncate flex-1">{getSectionMeta(talk.section?.title ?? "").shortTitle}</span>
+        {talk.isKeynote && <Star aria-label="Ключевой доклад" className="size-4 fill-current text-gold-strong" />}
+        {talk.format === "online" && <Video aria-label="Онлайн" className="size-4" />}
+        {talk.document && <FileText aria-label="Есть файл" className="size-4" />}
+        <span className="whitespace-nowrap">{formatBishkekDate(talk.createdAt)}</span>
+      </span>
+    </button>
   );
 }
 

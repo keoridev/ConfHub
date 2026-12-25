@@ -220,9 +220,9 @@ func (db *DB) CreateConference(ctx context.Context, c *models.Conference) error 
 func (db *DB) GetCurrentConference(ctx context.Context) (*models.Conference, error) {
 	c := &models.Conference{}
 	err := db.Pool.QueryRow(ctx,
-		`SELECT id, title, starts_at, ends_at, is_current, schedule, created_at
+		`SELECT id, title, starts_at, ends_at, is_current, schedule, page, created_at
 		 FROM conferences WHERE is_current = true`,
-	).Scan(&c.ID, &c.Title, &c.StartsAt, &c.EndsAt, &c.IsCurrent, &c.Schedule, &c.CreatedAt)
+	).Scan(&c.ID, &c.Title, &c.StartsAt, &c.EndsAt, &c.IsCurrent, &c.Schedule, &c.Page, &c.CreatedAt)
 	if err == pgx.ErrNoRows {
 		return nil, nil
 	}
@@ -232,9 +232,9 @@ func (db *DB) GetCurrentConference(ctx context.Context) (*models.Conference, err
 func (db *DB) GetConference(ctx context.Context, id int64) (*models.Conference, error) {
 	c := &models.Conference{}
 	err := db.Pool.QueryRow(ctx,
-		`SELECT id, title, starts_at, ends_at, is_current, schedule, created_at
+		`SELECT id, title, starts_at, ends_at, is_current, schedule, page, created_at
 		 FROM conferences WHERE id = $1`, id,
-	).Scan(&c.ID, &c.Title, &c.StartsAt, &c.EndsAt, &c.IsCurrent, &c.Schedule, &c.CreatedAt)
+	).Scan(&c.ID, &c.Title, &c.StartsAt, &c.EndsAt, &c.IsCurrent, &c.Schedule, &c.Page, &c.CreatedAt)
 	if err == pgx.ErrNoRows {
 		return nil, nil
 	}
@@ -243,7 +243,7 @@ func (db *DB) GetConference(ctx context.Context, id int64) (*models.Conference, 
 
 func (db *DB) ListConferences(ctx context.Context) ([]models.Conference, error) {
 	rows, err := db.Pool.Query(ctx,
-		`SELECT id, title, starts_at, ends_at, is_current, schedule, created_at FROM conferences ORDER BY id DESC`)
+		`SELECT id, title, starts_at, ends_at, is_current, schedule, page, created_at FROM conferences ORDER BY id DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -251,7 +251,7 @@ func (db *DB) ListConferences(ctx context.Context) ([]models.Conference, error) 
 	var list []models.Conference
 	for rows.Next() {
 		var c models.Conference
-		if err := rows.Scan(&c.ID, &c.Title, &c.StartsAt, &c.EndsAt, &c.IsCurrent, &c.Schedule, &c.CreatedAt); err != nil {
+		if err := rows.Scan(&c.ID, &c.Title, &c.StartsAt, &c.EndsAt, &c.IsCurrent, &c.Schedule, &c.Page, &c.CreatedAt); err != nil {
 			return nil, err
 		}
 		list = append(list, c)

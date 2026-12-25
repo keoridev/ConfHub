@@ -1,22 +1,53 @@
+import { useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "~shared/lib/api/client";
-import { useMemo } from "react";
+import { DEFAULT_PAGE, type ConferencePage } from "../model/page";
 import { DEFAULT_SCHEDULE, formatFullDay, isSubmissionOpen, type ScheduleSettings } from "../model/schedule";
 
-const scheduleKey = ["conferences", "current", "schedule"] as const;
+const currentKey = ["conferences", "current"] as const;
+
+interface CurrentConference {
+  id: number;
+  schedule?: ScheduleSettings | null;
+  page?: ConferencePage | null;
+}
+
+function useCurrentConferenceQuery() {
+  return useQuery({
+    queryKey: currentKey,
+    queryFn: () => apiClient.get<CurrentConference>("/conferences/current").then((res) => res.data),
+    staleTime: 1000 * 60 * 5,
+  });
+}
+
+/** Names, dates, stages and look of the current conference, falling back to the defaults. */
+export function useConferencePage() {
+  const { data, isLoading } = useCurrentConferenceQuery();
+  return { page: data?.page ?? DEFAULT_PAGE, isCustom: Boolean(data?.page), conferenceId: data?.id, isLoading };
+}
+
+/** Paints the site in the colours of the conference; index.html applies the remembered theme before the first paint. */
+export function useConferenceTheme() {
+  const { page, isLoading } = useConferencePage();
+  useEffect(() => {
+    if (isLoading) return;
+    document.documentElement.dataset.theme = page.theme;
+    localStorage.setItem("confhub-theme", page.theme);
+  }, [page.theme, isLoading]);
+}
+
+export function useSaveConferencePageMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ conferenceId, page }: { conferenceId: number; page: ConferencePage }) =>
+      apiClient.put<ConferencePage>(`/admin/conferences/${conferenceId}/page`, page).then((res) => res.data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: currentKey }),
+  });
+}
 
 /** Timetable of the current conference, falling back to the defaults until an admin saves one. */
 export function useScheduleSettingsQuery() {
-  const query = useQuery({
-    queryKey: scheduleKey,
-    queryFn: async () => {
-      const res = await apiClient.get<{ id: number; schedule?: ScheduleSettings | null }>(
-        "/conferences/current"
-      );
-      return { conferenceId: res.data.id, schedule: res.data.schedule ?? null };
-    },
-    staleTime: 1000 * 60 * 5,
-  });
+  const query = useCurrentConferenceQuery();
   const saved = query.data?.schedule;
   // Settings saved earlier may lack newer fields
   const settings = useMemo(
@@ -26,8 +57,8 @@ export function useScheduleSettingsQuery() {
   return {
     ...query,
     settings,
-    isCustom: Boolean(query.data?.schedule),
-    conferenceId: query.data?.conferenceId,
+    isCustom: Boolean(saved),
+    conferenceId: query.data?.id,
   };
 }
 
@@ -48,6 +79,6 @@ export function useSaveScheduleMutation() {
       apiClient
         .put<ScheduleSettings>(`/admin/conferences/${conferenceId}/schedule`, settings)
         .then((res) => res.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: scheduleKey }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: currentKey }),
   });
 }

@@ -9,7 +9,7 @@ import {
   useAdminVoidExpenseMutation,
 } from "~features/donations/api/donationsApi";
 
-const field = "w-full px-3 py-2 rounded-xl border border-slate-300 bg-white";
+const field = "field font-normal";
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bishkek" });
 const emptyForm = () => ({ sectionId: 0, amount: "", purpose: "", recipient: "", documentRef: "", spentOn: today() });
 
@@ -43,17 +43,17 @@ export function ExpensesPanel() {
   };
 
   return (
-    <section className="p-5 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-4 text-sm text-slate-800">
+    <section className="p-5 sm:p-7 bg-white rounded-2xl space-y-6">
       <div>
-        <h3 className="font-black text-slate-900">Расходы призовых фондов</h3>
-        <p className="text-xs text-slate-600 mt-1">
+        <h2 className="font-display font-semibold text-2xl tracking-tight">Расходы призовых фондов</h2>
+        <p className="mt-1.5 text-brand/85 max-w-2xl">
           Сумма, назначение, дата и получатель сразу появляются в публичном отчёте. Номер документа видят только
           администраторы.
         </p>
       </div>
 
-      <form onSubmit={submit} className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs font-bold text-slate-700">
-        <label className="space-y-1 sm:col-span-2 lg:col-span-1">
+      <form onSubmit={submit} className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 font-bold">
+        <label className="space-y-1.5 sm:col-span-2 lg:col-span-1">
           <span className="block">Секция</span>
           <select
             required
@@ -71,7 +71,7 @@ export function ExpensesPanel() {
             ))}
           </select>
         </label>
-        <label className="space-y-1">
+        <label className="space-y-1.5">
           <span className="block">Сумма, сом{fund && ` (остаток ${formatSom(fund.balance)})`}</span>
           <input
             type="number"
@@ -82,7 +82,7 @@ export function ExpensesPanel() {
             className={field}
           />
         </label>
-        <label className="space-y-1">
+        <label className="space-y-1.5">
           <span className="block">Дата</span>
           <input
             type="date"
@@ -92,7 +92,7 @@ export function ExpensesPanel() {
             className={field}
           />
         </label>
-        <label className="space-y-1">
+        <label className="space-y-1.5">
           <span className="block">На что потрачено</span>
           <input
             required
@@ -103,7 +103,7 @@ export function ExpensesPanel() {
             className={field}
           />
         </label>
-        <label className="space-y-1">
+        <label className="space-y-1.5">
           <span className="block">Кому (публикуется, нужно согласие человека)</span>
           <input
             maxLength={200}
@@ -112,7 +112,7 @@ export function ExpensesPanel() {
             className={field}
           />
         </label>
-        <label className="space-y-1">
+        <label className="space-y-1.5">
           <span className="block">Документ (акт, ведомость, чек)</span>
           <input
             maxLength={120}
@@ -124,30 +124,30 @@ export function ExpensesPanel() {
         <button
           type="submit"
           disabled={create.isPending}
-          className="justify-self-start px-4 py-2.5 rounded-xl bg-[#1a4d3e] hover:bg-[#143d31] disabled:opacity-60 text-white cursor-pointer"
+          className="btn-gold justify-self-start self-end"
         >
           {create.isPending ? "Сохраняем…" : "Добавить расход"}
         </button>
       </form>
 
       {report && report.expenses.length > 0 && (
-        <ul className="divide-y divide-slate-200 border-t border-slate-200">
+        <ul className="divide-y divide-brand/12 border-t border-brand/12">
           {report.expenses.map((e) => (
             <li key={e.id} className="py-3 flex items-start justify-between gap-4">
-              <div className={`min-w-0 break-words ${e.voidedAt ? "text-slate-500" : ""}`}>
+              <div className={`min-w-0 break-words ${e.voidedAt ? "text-brand/80" : ""}`}>
                 <p className={`font-bold ${e.voidedAt ? "line-through" : ""}`}>
                   {formatSom(e.amount)}: {e.purpose}
                 </p>
-                <p className="text-xs">
+                <p className="text-sm">
                   {[formatDay(e.spentOn), e.recipient, e.documentRef, e.sectionTitle].filter(Boolean).join(", ")}
                 </p>
-                {e.voidedAt && <p className="text-xs">Отменён: {e.voidReason}</p>}
+                {e.voidedAt && <p className="text-sm">Отменён: {e.voidReason}</p>}
               </div>
               {!e.voidedAt && (
                 <button
                   type="button"
                   onClick={() => cancel(e.id)}
-                  className="shrink-0 px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-bold cursor-pointer"
+                  className="btn-line min-h-11!"
                 >
                   Отменить
                 </button>

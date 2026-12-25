@@ -39,7 +39,8 @@ class ApiClient {
             !window.location.pathname.startsWith('/login') &&
             !window.location.pathname.startsWith('/submission')
           ) {
-            window.location.href = '/login';
+            const { pathname, search } = window.location;
+            window.location.href = `/login?redirect=${encodeURIComponent(pathname + search)}`;
           }
         }
         return Promise.reject(error);

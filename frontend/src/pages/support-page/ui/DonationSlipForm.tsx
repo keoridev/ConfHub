@@ -154,7 +154,7 @@ export function DonationSlipForm({
               <label htmlFor="d-amount" className={labelClass}>
                 Сумма
               </label>
-              <div className="flex items-baseline gap-2 border-b-2 border-[#1a4d3e]/30 focus-within:border-[#1a4d3e]">
+              <div className="flex items-baseline gap-2 border-b-2 border-brand/30 focus-within:border-brand">
                 <input
                   id="d-amount"
                   data-field="amount"
@@ -182,8 +182,8 @@ export function DonationSlipForm({
                       setAmount(String(v));
                       clear("amount");
                     }}
-                    className={`py-2.5 rounded-lg text-sm font-bold tabular-nums cursor-pointer transition-colors ${
-                      sum === v ? "bg-[#d4a84b] text-[#123528]" : "bg-[#1a4d3e]/7 hover:bg-[#1a4d3e]/14"
+                    className={`py-2.5 rounded-lg font-bold tabular-nums cursor-pointer transition-colors ${
+                      sum === v ? "bg-gold text-brand-deep" : "bg-brand/7 hover:bg-brand/14"
                     }`}
                   >
                     {new Intl.NumberFormat("ru-RU").format(v)}
@@ -228,12 +228,12 @@ export function DonationSlipForm({
               onChange={(e) => setContact(e.target.value)}
               className={fieldClass}
             />
-            <p id="d-contact-hint" className="text-xs text-[#1a4d3e]/75 mt-1.5">
+            <p id="d-contact-hint" className="text-sm text-brand/80 mt-1.5">
               Видит только оргкомитет, на случай вопросов по переводу.
             </p>
           </div>
 
-          <div className="border-y border-[#1a4d3e]/15 py-3">
+          <div className="border-y border-brand/15 py-3">
             <Check checked={publish} onChange={(v) => { setPublish(v); clear("name"); }}>
               Согласен показать на сайте моё имя и то, что укажу ниже
             </Check>
@@ -260,9 +260,9 @@ export function DonationSlipForm({
                 </div>
                 <div className="flex items-center gap-3">
                   {logoUrl && (
-                    <img src={logoUrl} alt="Ваш логотип" className="size-14 rounded-lg object-contain border border-[#1a4d3e]/20 p-1" />
+                    <img src={logoUrl} alt="Ваш логотип" className="size-14 rounded-lg object-contain border border-brand/20 p-1" />
                   )}
-                  <label className="text-sm font-bold underline underline-offset-4 cursor-pointer focus-within:outline-2 rounded">
+                  <label className="font-bold underline underline-offset-4 cursor-pointer focus-within:outline-2 rounded">
                     {logo ? "Заменить логотип" : "Загрузить логотип"}
                     <input
                       type="file"
@@ -275,11 +275,11 @@ export function DonationSlipForm({
                     />
                   </label>
                   {logo ? (
-                    <button type="button" onClick={() => setLogo(null)} className="text-sm cursor-pointer hover:underline">
+                    <button type="button" onClick={() => setLogo(null)} className="cursor-pointer hover:underline">
                       Убрать
                     </button>
                   ) : (
-                    <span className="text-xs text-[#1a4d3e]/75">PNG, JPG или WEBP до 2 МБ</span>
+                    <span className="text-sm text-brand/80">PNG, JPG или WEBP до 2 МБ</span>
                   )}
                 </div>
                 <div>
@@ -342,14 +342,14 @@ function Check({
   children: React.ReactNode;
 }) {
   return (
-    <label className="flex items-start gap-2.5 text-sm leading-snug cursor-pointer">
+    <label className="flex items-start gap-2.5 leading-snug cursor-pointer">
       <input
         type="checkbox"
         data-field={field}
         checked={checked}
         aria-invalid={invalid}
         onChange={(e) => onChange(e.target.checked)}
-        className="size-4.5 mt-0.5 accent-[#1a4d3e] shrink-0"
+        className="size-4.5 mt-0.5 accent-brand shrink-0"
       />
       <span>{children}</span>
     </label>
@@ -368,7 +368,7 @@ function DocLink({ to, children }: { to: string; children: React.ReactNode }) {
 function FieldError({ text }: { text?: string | null }) {
   if (!text) return null;
   return (
-    <p role="alert" className="text-sm font-semibold text-red-700 mt-1.5">
+    <p role="alert" className="font-semibold text-red-700 mt-1.5">
       {text}
     </p>
   );

@@ -24,7 +24,7 @@ export function MyDonations({ tokens, openToken, onOpen, onForget }: MyDonations
 
   return (
     <section>
-      <h2 className="text-sm font-bold text-[#1a4d3e] mb-1">Ваши взносы</h2>
+      <h2 className="font-display font-semibold text-xl tracking-tight text-brand mb-2">Ваши взносы</h2>
       <ul>
         {others.map((t) => (
           <Row key={t} token={t} onOpen={() => onOpen(t)} onForget={() => onForget(t)} />
@@ -40,7 +40,7 @@ function Row({ token, onOpen, onForget }: { token: string; onOpen: () => void; o
 
   if (!data && !isGone) return null;
   return (
-    <li className="border-t border-[#1a4d3e]/15 text-sm text-[#1a4d3e]">
+    <li className="border-t border-brand/15 text-brand">
       {data ? (
         <button type="button" onClick={onOpen} className="w-full py-3 flex justify-between gap-3 text-left cursor-pointer hover:underline underline-offset-4">
           <span className="tabular-nums">

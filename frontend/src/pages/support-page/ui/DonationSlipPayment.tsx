@@ -28,7 +28,7 @@ export function DonationSlipPayment({ token, settings, onNew }: DonationSlipPaym
 
   if (!donation) {
     return (
-      <div className="bg-white rounded-2xl border border-[#1a4d3e]/20 p-6 text-sm text-[#1a4d3e] space-y-4" role="status">
+      <div className="bg-white rounded-2xl p-6 text-brand space-y-4" role="status">
         <p>{isError ? "Не удалось открыть взнос. Возможно, оргкомитет удалил запись." : "Открываем взнос…"}</p>
         {isError && (
           <div className="flex gap-5 font-bold">
@@ -49,8 +49,8 @@ export function DonationSlipPayment({ token, settings, onNew }: DonationSlipPaym
     <div className="relative">
       <dl className="space-y-3">
         <div>
-          <dt className="text-xs text-[#1a4d3e]/75">Секция</dt>
-          <dd className="text-sm font-semibold leading-snug">{donation.sectionTitle}</dd>
+          <dt className="text-sm text-brand/80">Секция</dt>
+          <dd className="font-semibold leading-snug">{donation.sectionTitle}</dd>
         </div>
         <CopyRow
           label="Сумма"
@@ -77,7 +77,7 @@ export function DonationSlipPayment({ token, settings, onNew }: DonationSlipPaym
       <button
         type="button"
         onClick={onNew}
-        className="mt-5 text-sm font-bold underline underline-offset-4 cursor-pointer"
+        className="mt-5 font-bold underline underline-offset-4 cursor-pointer"
       >
         Сделать другой взнос
       </button>
@@ -95,7 +95,7 @@ function PayStep({ token, donation, settings }: { token: string; donation: Track
 
   if (methods.length === 0) {
     return (
-      <p className="text-sm leading-relaxed">
+      <p className="leading-relaxed">
         Заявка у оргкомитета. Вам напишут по указанному контакту и подскажут, как передать взнос.
       </p>
     );
@@ -111,7 +111,7 @@ function PayStep({ token, donation, settings }: { token: string; donation: Track
         }
       }}
     >
-      <p className="text-sm leading-relaxed">
+      <p className="leading-relaxed">
         Переведите сумму и вставьте код в комментарий: по нему оргкомитет узнает ваш перевод.
       </p>
 
@@ -123,8 +123,8 @@ function PayStep({ token, donation, settings }: { token: string; donation: Track
               type="button"
               aria-pressed={m === method}
               onClick={() => setMethod(m)}
-              className={`px-3.5 py-2.5 rounded-lg text-sm font-bold cursor-pointer transition-colors ${
-                m === method ? "bg-[#1a4d3e] text-white" : "bg-[#1a4d3e]/7 hover:bg-[#1a4d3e]/14"
+              className={`px-3.5 py-2.5 rounded-lg font-bold cursor-pointer transition-colors ${
+                m === method ? "bg-brand text-white" : "bg-brand/7 hover:bg-brand/14"
               }`}
             >
               {PAYMENT_METHOD_LABELS[m]}
@@ -136,7 +136,7 @@ function PayStep({ token, donation, settings }: { token: string; donation: Track
       <Requisites method={method} settings={settings} />
 
       {settings.instructions && (
-        <p className="text-xs text-[#1a4d3e]/75 leading-relaxed whitespace-pre-line">{settings.instructions}</p>
+        <p className="text-sm text-brand/80 leading-relaxed whitespace-pre-line">{settings.instructions}</p>
       )}
 
       <div>
@@ -151,11 +151,11 @@ function PayStep({ token, donation, settings }: { token: string; donation: Track
           onChange={(e) => setReference(e.target.value)}
           className={fieldClass}
         />
-        <p className="text-xs text-[#1a4d3e]/75 mt-1.5">Поможет, если вы забыли указать код в комментарии.</p>
+        <p className="text-sm text-brand/80 mt-1.5">Поможет, если вы забыли указать код в комментарии.</p>
       </div>
 
       {report.isError && (
-        <p role="alert" className="text-sm font-semibold text-red-700">
+        <p role="alert" className="font-semibold text-red-700">
           {apiErrorMessage(report.error, "Не удалось отметить перевод. Проверьте связь и попробуйте ещё раз.")}
         </p>
       )}
@@ -168,8 +168,8 @@ function PayStep({ token, donation, settings }: { token: string; donation: Track
 
 function Requisites({ method, settings }: { method: PaymentMethod; settings: DonationSettings }) {
   const recipient = settings.recipientName && (
-    <p className="text-sm">
-      <span className="block text-xs text-[#1a4d3e]/75">Получатель</span>
+    <p>
+      <span className="block text-sm text-brand/80">Получатель</span>
       <span className="font-semibold">{settings.recipientName}</span>
     </p>
   );
@@ -188,7 +188,7 @@ function Requisites({ method, settings }: { method: PaymentMethod; settings: Don
             <QRCodeSVG value={settings.elqrPayload} size={208} marginSize={2} title="QR-код для перевода" />
           )}
         </div>
-        <p className="text-sm text-center text-pretty">
+        <p className="text-center text-pretty">
           Отсканируйте код в приложении любого банка Кыргызстана.
         </p>
         {settings.elqrPayload && (
@@ -196,7 +196,7 @@ function Requisites({ method, settings }: { method: PaymentMethod; settings: Don
             href={settings.elqrPayload}
             target="_blank"
             rel="noopener noreferrer"
-            className="block text-center px-4 py-3 rounded-xl border-2 border-[#1a4d3e] font-bold text-sm hover:bg-[#1a4d3e]/6"
+            className="btn-line w-full"
           >
             Открыть оплату на этом устройстве
           </a>
@@ -219,7 +219,7 @@ function Requisites({ method, settings }: { method: PaymentMethod; settings: Don
 function Outcome({ donation, settings }: { donation: TrackedDonation; settings: DonationSettings }) {
   if (donation.status === "confirmed") {
     return (
-      <p className="text-sm leading-relaxed">
+      <p className="leading-relaxed">
         <strong className="block text-lg mb-1">Спасибо, взнос получен</strong>
         {formatSom(donation.amount)} уже в призовом фонде секции.
       </p>
@@ -227,7 +227,7 @@ function Outcome({ donation, settings }: { donation: TrackedDonation; settings: 
   }
   if (donation.status === "rejected") {
     return (
-      <p className="text-sm leading-relaxed">
+      <p className="leading-relaxed">
         <strong className="block text-lg mb-1">Перевод не найден</strong>
         Оргкомитет не увидел поступления. Если вы переводили деньги, напишите оргкомитету и назовите
         код {donationCode(donation.id)}.
@@ -235,7 +235,7 @@ function Outcome({ donation, settings }: { donation: TrackedDonation; settings: 
     );
   }
   return (
-    <p className="text-sm leading-relaxed" role="status">
+    <p className="leading-relaxed" role="status">
       <strong className="block text-lg mb-1">Ждём подтверждения</strong>
       {settings.recipientName || "Оргкомитет"} сверит поступление, и взнос появится в фонде. Страницу
       можно закрыть: в этом браузере взнос останется в списке «Ваши взносы».
@@ -247,7 +247,7 @@ function Stamp() {
   return (
     <div
       aria-hidden
-      className="absolute right-1 bottom-4 -rotate-12 px-3 py-1 rounded-md border-3 border-[#b0852a] text-[#8a6516] text-xl font-black motion-safe:animate-in motion-safe:zoom-in-150 motion-safe:fade-in motion-safe:duration-300"
+      className="absolute right-1 bottom-4 -rotate-12 px-3 py-1 rounded-md border-3 border-gold-ink text-gold-ink text-xl font-bold motion-safe:animate-in motion-safe:zoom-in-150 motion-safe:fade-in motion-safe:duration-300"
     >
       Получено
     </div>
@@ -276,12 +276,12 @@ function CopyRow({
   return (
     <div className="flex items-end justify-between gap-3">
       <div className="min-w-0">
-        <Term className="text-xs text-[#1a4d3e]/75">{label}</Term>
+        <Term className="text-sm text-brand/80">{label}</Term>
         <Value
           className={
             multiline
-              ? "text-sm font-semibold whitespace-pre-line break-words"
-              : "text-xl font-black tabular-nums break-words"
+              ? "font-semibold whitespace-pre-line break-words"
+              : "text-xl font-bold tabular-nums break-words"
           }
         >
           {value}
@@ -297,7 +297,7 @@ function CopyRow({
               setTimeout(() => setCopied(false), 1800);
             }
           }}
-          className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg bg-[#1a4d3e]/7 hover:bg-[#1a4d3e]/14 text-xs font-bold cursor-pointer"
+          className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg bg-brand/7 hover:bg-brand/14 text-sm font-bold cursor-pointer"
         >
           {icon}
           {copied ? "Скопировано" : "Копировать"}

@@ -8,16 +8,16 @@ export function LegalPage({ title, children }: { title: string; children: (s: Do
   const { data, isError, refetch } = useDonationSummaryQuery();
 
   return (
-    <article className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 text-[#1a4d3e]">
-      <Link to={pathKeys.support} className="text-sm font-bold underline underline-offset-4">
+    <article className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-16 text-brand">
+      <Link to={pathKeys.support} className="font-bold underline underline-offset-4">
         К призовым фондам
       </Link>
-      <h1 className="mt-5 text-2xl sm:text-4xl font-black tracking-tight text-balance">{title}</h1>
+      <h1 className="mt-5 font-display font-semibold text-3xl sm:text-5xl leading-[1.08] tracking-[-0.03em] text-balance">{title}</h1>
       {data ? (
         <>
-          <p className="mt-3 text-sm text-[#1a4d3e]/75">Версия {data.settings.termsVersion}</p>
+          <p className="mt-3 text-brand/80">Версия {data.settings.termsVersion}</p>
           {data.settings.recipientName && data.settings.recipientInn ? (
-            <div className="mt-8 space-y-7 text-base leading-relaxed break-words">{children(data.settings)}</div>
+            <div className="mt-8 bg-white rounded-2xl p-5 sm:p-10 space-y-8 text-base leading-relaxed break-words">{children(data.settings)}</div>
           ) : (
             <p className="mt-8">Документ появится здесь, когда организаторы откроют приём взносов.</p>
           )}
@@ -36,7 +36,7 @@ export function LegalPage({ title, children }: { title: string; children: (s: Do
 export function Clause({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2">
-      <h2 className="text-lg font-bold">{title}</h2>
+      <h2 className="font-display font-semibold text-xl tracking-tight">{title}</h2>
       {children}
     </section>
   );

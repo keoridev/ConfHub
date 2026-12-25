@@ -65,6 +65,7 @@ type Conference struct {
 	EndsAt    *time.Time        `json:"endsAt,omitempty"`
 	IsCurrent bool              `json:"isCurrent"`
 	Schedule  *ScheduleSettings `json:"schedule,omitempty"`
+	Page      *ConferencePage   `json:"page,omitempty"`
 	CreatedAt time.Time         `json:"createdAt"`
 }
 

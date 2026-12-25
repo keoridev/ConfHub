@@ -31,7 +31,7 @@ export function SupportPage() {
   if (isLoading) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center" role="status" aria-label="Загрузка">
-        <div className="size-8 border-3 border-[#1a4d3e]/20 border-t-[#1a4d3e] rounded-full animate-spin" />
+        <div className="size-8 border-3 border-brand/20 border-t-brand rounded-full animate-spin" />
       </div>
     );
   }
@@ -42,7 +42,7 @@ export function SupportPage() {
         <button
           type="button"
           onClick={() => refetch()}
-          className="mt-4 px-5 py-3 rounded-xl bg-[#1a4d3e] text-white font-bold text-sm cursor-pointer"
+          className="btn-brand"
         >
           Загрузить ещё раз
         </button>
@@ -59,26 +59,31 @@ export function SupportPage() {
             Посмотреть, сколько собрано и потрачено
           </Link>
         ) : (
-          "Загляните сюда позже."
+          <>
+            <p className="max-w-xl">Когда оргкомитет откроет призовой фонд, здесь можно будет поддержать любую секцию.</p>
+            <Link to={pathKeys.program} viewTransition className="btn-brand mt-7">
+              Открыть программу
+            </Link>
+          </>
         )}
       </Notice>
     );
   }
 
   return (
-    <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-x-14">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_28rem] lg:gap-x-14">
         <header className="lg:col-start-1 space-y-3 mb-6 lg:mb-8">
-          <h1 className="text-3xl sm:text-5xl font-black text-[#1a4d3e] tracking-tight leading-[1.08] text-balance">
+          <h1 className="font-display font-semibold text-4xl sm:text-6xl text-brand tracking-[-0.035em] leading-[1.05] text-balance">
             Призовой фонд секций
           </h1>
-          <p className="text-base text-[#1a4d3e]/80 leading-relaxed max-w-xl">
+          <p className="text-lg text-brand/85 leading-relaxed max-w-2xl">
             Каждая секция конференции собирает свой фонд на призы участникам. Выберите секцию,
             укажите сумму и переведите её любым удобным способом.
           </p>
-          <p className="text-sm text-[#1a4d3e]/80">Деньги принимает {settings.recipientName}.</p>
+          <p className="text-brand/80">Деньги принимает {settings.recipientName}.</p>
           {summary.totalRaised > 0 && (
-            <p className="text-base text-[#1a4d3e]">
+            <p className="text-base text-brand">
               Собрано <strong>{formatSom(summary.totalRaised)}</strong>.{" "}
               <Link to={pathKeys.supportReport} className="font-bold underline underline-offset-4">
                 Отчёт о расходах
@@ -121,7 +126,7 @@ export function SupportPage() {
           </div>
         </div>
 
-        <div className="lg:col-start-1 space-y-12">
+        <div className="lg:col-start-1 space-y-5">
           <FundList
             sections={sections}
             selectedId={openToken ? 0 : sectionId}
@@ -131,13 +136,13 @@ export function SupportPage() {
               showSlip();
             }}
           />
-          <section className="space-y-2">
-            <h2 className="text-xl font-bold text-[#1a4d3e]">Если деньги останутся</h2>
-            <p className="text-sm text-[#1a4d3e] leading-relaxed whitespace-pre-line max-w-xl">{settings.leftoverRule}</p>
+          <section className="bg-white rounded-2xl p-5 sm:p-8 space-y-3">
+            <h2 className="font-display font-semibold text-2xl tracking-tight text-brand">Если деньги останутся</h2>
+            <p className="text-brand leading-relaxed whitespace-pre-line max-w-xl">{settings.leftoverRule}</p>
           </section>
           {summary.recentDonations.length > 0 && (
-            <section className="space-y-4">
-              <h2 className="text-xl font-bold text-[#1a4d3e]">Кто уже поддержал</h2>
+            <section className="bg-white rounded-2xl p-5 sm:p-8 space-y-4">
+              <h2 className="font-display font-semibold text-2xl tracking-tight text-brand">Кто уже поддержал</h2>
               <SponsorList donations={summary.recentDonations} />
             </section>
           )}
@@ -149,9 +154,9 @@ export function SupportPage() {
 
 function Notice({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="max-w-md mx-auto px-4 py-24 text-center text-[#1a4d3e]">
-      <h1 className="text-2xl font-bold">{title}</h1>
-      <div className="mt-2 text-sm">{children}</div>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-24 text-brand">
+      <h1 className="font-display font-semibold text-4xl sm:text-6xl leading-[1.05] tracking-[-0.035em] max-w-3xl text-balance">{title}</h1>
+      <div className="mt-6 text-lg text-brand/85">{children}</div>
     </div>
   );
 }

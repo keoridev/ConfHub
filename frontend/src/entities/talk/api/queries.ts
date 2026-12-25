@@ -116,7 +116,8 @@ export function useCurrentUserQuery() {
           return JSON.parse(saved) as User;
         } catch {}
       }
-      return null;
+      // Signed in but not remembered: wait for the server instead of acting as a guest
+      return apiClient.getToken() ? undefined : null;
     },
     // Show the saved user at once, but check the token with the server right away:
     // an expired token on a phone otherwise looks like a valid session with empty data.
@@ -262,12 +263,16 @@ export function useTalkQuery(id: number) {
       try {
         const res = await apiClient.get<Talk>(`/talks/${id}`);
         return res.data;
-      } catch {
+      } catch (err) {
+        // The author sees their own talk before it is approved; for a guest that request would end at the sign-in page
+        if (!apiClient.getToken()) throw err;
         const res = await apiClient.get<Talk>(`/my/talks/${id}`);
         return res.data;
       }
     },
     enabled: !!id,
+    // A talk that does not exist will not appear on the third try
+    retry: (count, err: any) => err?.response?.status !== 404 && count < 2,
   });
 }
 

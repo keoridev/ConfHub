@@ -20,30 +20,28 @@ export function AbstractInput({ registration, length, error }: AbstractInputProp
 
   return (
     <div id="field-abstract" className="scroll-mt-24">
-      <label htmlFor="f-abstract" className="block text-sm font-bold text-[#1a4d3e] mb-1.5">
+      <label htmlFor="f-abstract" className="block font-bold mb-2">
         Аннотация
       </label>
       <textarea
         id="f-abstract"
-        rows={6}
+        rows={7}
         aria-invalid={!!error}
         aria-describedby="f-abstract-note"
-        placeholder="Цель исследования, метод и главный результат"
+        placeholder="Какую задачу вы решали, как именно и что получилось"
         {...registration}
-        className={`w-full p-4 rounded-xl bg-white border text-base sm:text-sm text-[#1a4d3e] placeholder:text-[#1a4d3e]/50 leading-relaxed resize-y focus:outline-none focus:border-[#1a4d3e] focus:ring-3 focus:ring-[#1a4d3e]/15 ${
-          error ? "border-red-600" : "border-[#1a4d3e]/30"
-        }`}
+        className="field leading-relaxed resize-y"
       />
-      <div aria-hidden className="h-1.5 mt-1.5 rounded-full bg-[#1a4d3e]/10 overflow-hidden">
+      <div aria-hidden className="h-1.5 mt-1.5 rounded-full bg-brand/10 overflow-hidden">
         <div
-          className={`h-full rounded-full ${isTooLong ? "bg-red-600" : isEnough ? "bg-emerald-600" : "bg-[#d4a84b]"}`}
+          className={`h-full rounded-full transition-[width] ${isTooLong ? "bg-red-600" : isEnough ? "bg-emerald-600" : "bg-gold"}`}
           style={{ width: `${Math.min(100, (length / ABSTRACT_MAX) * 100)}%` }}
         />
       </div>
       <p
         id="f-abstract-note"
-        className={`flex justify-between gap-3 text-xs mt-1.5 ${
-          isTooLong || error ? "text-red-700 font-semibold" : "text-[#1a4d3e]/75"
+        className={`flex justify-between gap-3 text-sm mt-1.5 ${
+          isTooLong || error ? "text-red-700 font-semibold" : "text-brand/80"
         }`}
       >
         <span>{note}</span>

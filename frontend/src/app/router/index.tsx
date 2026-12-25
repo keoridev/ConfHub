@@ -23,7 +23,7 @@ import { RoleGuard } from "./RoleGuard";
 const JuryPage = lazy(() => import("~pages/jury-page").then((m) => ({ default: m.JuryPage })));
 const AdminPage = lazy(() => import("~pages/admin-page").then((m) => ({ default: m.AdminPage })));
 
-const loading = <p role="status" className="py-24 text-center text-[#1a4d3e]">Загрузка…</p>;
+const loading = <p role="status" className="py-24 text-center text-brand">Загрузка…</p>;
 
 const router = createBrowserRouter([
   {
@@ -38,24 +38,18 @@ const router = createBrowserRouter([
     path: pathKeys.root,
     element: <AppLayout />,
     errorElement: (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#f5f3ed] p-6 text-center space-y-4">
-        <h1 className="text-3xl font-extrabold text-[#1a4d3e]">Что-то пошло не так</h1>
-        <p className="text-sm text-muted-foreground max-w-md">
-          Произошла ошибка при отображении раздела. Попробуйте обновить страницу или вернуться на главную.
-        </p>
-        <div className="flex items-center gap-3 pt-2">
-          <button
-            onClick={() => window.location.reload()}
-            className="px-5 py-2.5 rounded-xl bg-[#1a4d3e] text-white font-bold text-sm cursor-pointer shadow-xs hover:bg-[#143d31] transition-colors"
-          >
-            Обновить страницу
-          </button>
-          <a
-            href="/"
-            className="px-5 py-2.5 rounded-xl border border-[#1a4d3e]/20 text-[#1a4d3e] font-bold text-sm hover:bg-[#1a4d3e]/10 transition-colors"
-          >
-            На главную
-          </a>
+      <div className="min-h-screen bg-brand-deep text-white px-4 sm:px-8 py-20 flex flex-col justify-center">
+        <div className="w-full max-w-3xl mx-auto">
+          <h1 className="font-display font-semibold text-4xl sm:text-6xl tracking-[-0.03em]">Страница не открылась</h1>
+          <p className="mt-4 text-lg text-white/85">Обновите её. Если не поможет, вернитесь на главную: ваши данные не пропали.</p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <button type="button" onClick={() => window.location.reload()} className="btn-gold">
+              Обновить страницу
+            </button>
+            <a href="/" className="btn-on-dark">
+              На главную
+            </a>
+          </div>
         </div>
       </div>
     ),
@@ -115,7 +109,7 @@ const router = createBrowserRouter([
       {
         path: pathKeys.jury,
         element: (
-          <RoleGuard allowedRoles={["jury", "guest"]}>
+          <RoleGuard allowedRoles={["jury"]}>
             <Suspense fallback={loading}>
               <JuryPage />
             </Suspense>
