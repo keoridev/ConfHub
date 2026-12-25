@@ -1,3 +1,4 @@
+import { formatFullDay, useScheduleSettingsQuery } from "~entities/conference";
 import {
   Award,
   Building2,
@@ -8,13 +9,14 @@ import { SECTIONS_CONFIG } from "~shared/lib";
 import { isPast } from "../model/dates";
 
 export function EventOverview() {
+  const { settings } = useScheduleSettingsQuery();
   const timelineSteps = [
     {
-      date: "До 10 ноября 2026",
+      date: `До ${formatFullDay(settings.submissionsUntil)}`,
       title: "Приём тезисов и материалов",
       desc: "Электронная регистрация участников, загрузка файлов Word (.docx) и предварительный анализ соответствия секции.",
       badge: "Приём заявок",
-      until: "2026-11-10T00:00:00+06:00",
+      until: `${settings.submissionsUntil}T23:59:59+06:00`,
     },
     {
       date: "10 – 12 ноября 2026",

@@ -5,23 +5,26 @@ interface SubmissionHeaderProps {
   user?: User | null;
   createdTalkId: number | null;
   isSubmitted: boolean;
+  canSubmit: boolean;
 }
 
 const STEPS = ["Данные", "Файл", "Готово"];
 
-export function SubmissionHeader({ user, createdTalkId, isSubmitted }: SubmissionHeaderProps) {
+export function SubmissionHeader({ user, createdTalkId, isSubmitted, canSubmit }: SubmissionHeaderProps) {
   const current = isSubmitted ? 2 : createdTalkId ? 1 : 0;
 
   return (
     <div className="space-y-3">
       <h1 className="text-3xl sm:text-4xl font-extrabold text-[#1a4d3e] tracking-tight">
-        Подача заявки на доклад
+        {canSubmit ? "Подача заявки на доклад" : "Заявки на доклады"}
       </h1>
-      <p className="text-sm sm:text-base text-[#1a4d3e]/80 max-w-2xl leading-relaxed">
-        Опишите доклад и приложите файл, если он готов. Заявку рассмотрит жюри выбранной секции.
-      </p>
+      {canSubmit && (
+        <p className="text-sm sm:text-base text-[#1a4d3e]/80 max-w-2xl leading-relaxed">
+          Опишите доклад и приложите файл, если он готов. Заявку рассмотрит жюри выбранной секции.
+        </p>
+      )}
 
-      {user && (
+      {user && canSubmit && (
         <ol className="grid grid-cols-3 gap-2 pt-2 max-w-xl">
           {STEPS.map((label, i) => (
             <li

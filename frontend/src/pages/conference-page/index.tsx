@@ -1,3 +1,4 @@
+import { useSubmissions } from "~entities/conference";
 import { Link } from "react-router-dom";
 import { Send, CalendarDays, ArrowRight } from "lucide-react";
 import { Card } from "@heroui/react";
@@ -5,11 +6,11 @@ import { Card } from "@heroui/react";
 import { pathKeys } from "~shared/lib";
 
 import { HeroBanner } from "./ui/HeroBanner";
-import { SUBMISSION_END, isPast } from "./model/dates";
 import { EventOverview } from "./ui/EventOverview";
 import { SupportTeaser } from "~features/donations/ui/SupportTeaser";
 
 export function ConferencePage() {
+  const submissions = useSubmissions();
   return (
     <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-10 sm:space-y-14">
       {/* 1. Main Hero Banner with Conference Institutional Info & Countdown */}
@@ -22,7 +23,7 @@ export function ConferencePage() {
       <SupportTeaser />
 
       {/* 3. Invitation, only while applications are open */}
-      {!isPast(SUBMISSION_END) && (
+      {submissions.isOpen && (
       <Card className="p-6 sm:p-10 bg-gradient-to-r from-[#1a4d3e] to-[#123528] text-white rounded-3xl border border-[#1a4d3e]/20 shadow-xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="space-y-2 text-center md:text-left z-10 max-w-xl">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-xs font-bold text-[#e6c16c] uppercase tracking-wider">
@@ -32,7 +33,7 @@ export function ConferencePage() {
             Примите участие в международном конкурсе научных работ
           </h2>
           <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
-            Подайте тезисы и материалы доклада до 10 ноября 2026 года для прохождения экспертной оценки жюри и включения в сборник трудов конференции.
+            Подайте тезисы и материалы доклада до {submissions.until} для прохождения экспертной оценки жюри и включения в сборник трудов конференции.
           </p>
         </div>
 

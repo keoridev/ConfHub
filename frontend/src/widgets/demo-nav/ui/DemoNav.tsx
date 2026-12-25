@@ -1,3 +1,4 @@
+import { useSubmissions } from "~entities/conference";
 import { useState, useEffect } from "react";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import {
@@ -25,6 +26,7 @@ import { ConfirmLogoutModal } from "~shared/ui";
 export function AppNavigation() {
   const { data: user } = useCurrentUserQuery();
   const logout = useLogout();
+  const submissions = useSubmissions();
   const navigate = useNavigate();
   const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -71,7 +73,12 @@ export function AppNavigation() {
     return [
       { to: pathKeys.root, label: "Главная", shortLabel: "Главная", description: "О мероприятии", icon: Building2 },
       { to: pathKeys.program, label: "Программа", shortLabel: "Программа", description: "Расписание и доклады", icon: CalendarDays },
-      { to: pathKeys.submission, label: "Подать заявку", shortLabel: "Заявка", description: "Регистрация выступления", icon: FilePenLine },
+      // After the deadline students still need their own talks; guests have nothing to do there
+      ...(submissions.isOpen
+        ? [{ to: pathKeys.submission, label: "Подать заявку", shortLabel: "Заявка", description: "Регистрация выступления", icon: FilePenLine }]
+        : user
+        ? [{ to: pathKeys.submission, label: "Мои заявки", shortLabel: "Заявки", description: "Статус и доработка", icon: FilePenLine }]
+        : []),
       { to: pathKeys.support, label: "Поддержать", shortLabel: "Поддержать", description: "Призовой фонд секций", icon: HandCoins },
     ];
   })();

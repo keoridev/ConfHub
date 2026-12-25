@@ -23,6 +23,7 @@ interface SubmittedSuccessViewProps {
   talk?: Talk;
   currentSection?: Section;
   user?: User | null;
+  canSubmit: boolean;
   onReset: () => void;
   onEditSubmission: () => void;
   onDeleteSubmission?: () => void;
@@ -60,6 +61,7 @@ export function SubmittedSuccessView({
   talk,
   currentSection,
   user,
+  canSubmit,
   onReset,
   onEditSubmission,
   onDeleteSubmission,
@@ -258,7 +260,7 @@ export function SubmittedSuccessView({
               onClick={onReset}
             >
               <FileCheck className="size-4 mr-2" />
-              Подать ещё одну заявку
+              {canSubmit ? "Подать ещё одну заявку" : "Ко всем заявкам"}
             </Button>
             {canEdit && (
               <Button

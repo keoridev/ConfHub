@@ -1,3 +1,4 @@
+import { useSubmissions } from "~entities/conference";
 import { roomLabel } from "~shared/lib/roomLabel";
 import { useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
@@ -472,7 +473,29 @@ export function TalkPage() {
         </Card>
       </div>
 
-      {/* Guest CTA Card */}
+      <SubmitTalkBanner />
+
+      <ConfirmDeleteTalkModal
+        isOpen={isConfirmDeleteOpen}
+        talkTitle={talk?.title}
+        speakerName={talk?.speakerName}
+        sectionTitle={talk?.section?.title}
+        isPending={isDeleting}
+        onClose={() => setIsConfirmDeleteOpen(false)}
+        onConfirm={handleConfirmDelete}
+      />
+    </div>
+  );
+}
+
+export const talkPageRoute = { element: <TalkPage /> };
+
+/** Invitation to apply, shown only while talks are accepted */
+function SubmitTalkBanner() {
+  const submissions = useSubmissions();
+  if (!submissions.isOpen) return null;
+
+  return (
       <div className="bg-gradient-to-br from-[#1a4335] via-[#215241] to-[#163a2e] text-white rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5 shadow-lg shadow-[#1a4d3e]/10">
         <div className="space-y-1.5 max-w-xl">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-xs font-semibold text-[#e6c16c] uppercase tracking-wider">
@@ -494,18 +517,5 @@ export function TalkPage() {
           Подать заявку на доклад
         </Link>
       </div>
-
-      <ConfirmDeleteTalkModal
-        isOpen={isConfirmDeleteOpen}
-        talkTitle={talk?.title}
-        speakerName={talk?.speakerName}
-        sectionTitle={talk?.section?.title}
-        isPending={isDeleting}
-        onClose={() => setIsConfirmDeleteOpen(false)}
-        onConfirm={handleConfirmDelete}
-      />
-    </div>
   );
 }
-
-export const talkPageRoute = { element: <TalkPage /> };

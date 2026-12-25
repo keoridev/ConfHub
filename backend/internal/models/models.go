@@ -78,6 +78,19 @@ type ScheduleSettings struct {
 	KeynoteMinutes int      `json:"keynoteMinutes"`
 	LunchStart     string   `json:"lunchStart"`
 	LunchEnd       string   `json:"lunchEnd"`
+	// Last day new talks are accepted, "YYYY-MM-DD" in Bishkek; empty means the default
+	SubmissionsUntil string `json:"submissionsUntil"`
+}
+
+const defaultSubmissionsUntil = "2026-11-10"
+
+// SubmissionsOpen reports whether new talks are still accepted at the given moment.
+func (s *ScheduleSettings) SubmissionsOpen(now time.Time) bool {
+	until := s.SubmissionsUntil
+	if until == "" {
+		until = defaultSubmissionsUntil
+	}
+	return now.In(time.FixedZone("Asia/Bishkek", 6*60*60)).Format("2006-01-02") <= until
 }
 
 // DefaultScheduleSettings is used until an admin saves a timetable (same as the frontend default).
@@ -90,6 +103,8 @@ func DefaultScheduleSettings() ScheduleSettings {
 		KeynoteMinutes: 15,
 		LunchStart:     "12:00",
 		LunchEnd:       "14:00",
+
+		SubmissionsUntil: defaultSubmissionsUntil,
 	}
 }
 
@@ -113,6 +128,12 @@ func parseClock(s string) (int, error) {
 
 // Validate checks the settings and normalises the day list (sorted, unique).
 func (s *ScheduleSettings) Validate() error {
+	if s.SubmissionsUntil == "" {
+		s.SubmissionsUntil = defaultSubmissionsUntil
+	}
+	if _, err := time.Parse("2006-01-02", s.SubmissionsUntil); err != nil {
+		return fmt.Errorf("неверная дата окончания приёма заявок")
+	}
 	if len(s.Days) == 0 || len(s.Days) > 14 {
 		return fmt.Errorf("укажите от 1 до 14 дней конференции")
 	}

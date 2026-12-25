@@ -1,3 +1,4 @@
+import { useSubmissions } from "~entities/conference";
 import { Link } from "react-router-dom";
 import {
   CalendarDays,
@@ -13,9 +14,10 @@ import {
 import { Card } from "@heroui/react";
 import { pathKeys } from "~shared/lib";
 import { CountdownTimer } from "./CountdownTimer";
-import { CONFERENCE_END, CONFERENCE_START, SUBMISSION_END, isPast } from "../model/dates";
+import { CONFERENCE_END, CONFERENCE_START, isPast } from "../model/dates";
 
 export function HeroBanner() {
+  const submissions = useSubmissions();
   return (
     <Card className="bg-gradient-to-br from-[#123528] via-[#1a4d3e] to-[#0f2e23] text-white border border-[#1a4d3e]/30 rounded-3xl overflow-hidden shadow-2xl relative p-4 sm:p-7 md:p-9 space-y-6">
       {/* Background ambient lighting */}
@@ -60,20 +62,26 @@ export function HeroBanner() {
       {/* The two things people come here for */}
       <div className="relative z-10">
         <div className="flex flex-col sm:flex-row gap-2.5">
-          <Link
-            to={pathKeys.submission}
-            className="px-5 sm:px-6 py-3 rounded-2xl bg-[#d4a84b] hover:bg-[#c4983b] text-[#123528] font-black text-xs sm:text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 group cursor-pointer"
-          >
-            <Send className="size-4 text-[#1a4d3e] group-hover:translate-x-0.5 transition-transform" />
-            <span>Подать заявку на доклад</span>
-          </Link>
+          {submissions.isOpen && (
+            <Link
+              to={pathKeys.submission}
+              className="px-5 sm:px-6 py-3 rounded-2xl bg-[#d4a84b] hover:bg-[#c4983b] text-[#123528] font-black text-xs sm:text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 group cursor-pointer"
+            >
+              <Send className="size-4 text-[#1a4d3e] group-hover:translate-x-0.5 transition-transform" />
+              <span>Подать заявку на доклад</span>
+            </Link>
+          )}
 
           <Link
             to={pathKeys.program}
-            className="px-4 sm:px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm border border-white/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className={`px-5 sm:px-6 py-3 rounded-2xl text-xs sm:text-sm transition-all flex items-center justify-center gap-2 ${
+              submissions.isOpen
+                ? "bg-white/10 hover:bg-white/20 text-white font-bold border border-white/20"
+                : "bg-[#d4a84b] hover:bg-[#c4983b] text-[#123528] font-black"
+            }`}
           >
             <span>Смотреть программу и доклады</span>
-            <ArrowRight className="size-4 text-[#e6c16c]" />
+            <ArrowRight className="size-4" />
           </Link>
         </div>
       </div>
@@ -137,7 +145,7 @@ export function HeroBanner() {
               Приём тезисов
             </span>
             <span className="text-emerald-300 font-extrabold text-xs sm:text-sm">
-              {isPast(SUBMISSION_END) ? "Завершён 10 ноября 2026" : "Открыт до 10 ноября 2026"}
+              {submissions.isOpen ? `Открыт до ${submissions.until}` : `Завершён ${submissions.until}`}
             </span>
           </div>
         </div>

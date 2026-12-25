@@ -1,3 +1,4 @@
+import { useSubmissions } from "~entities/conference";
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -30,6 +31,7 @@ import {
 } from "./model/types";
 import { SubmissionHeader } from "./ui/SubmissionHeader";
 import { JuryWarningCard } from "./ui/JuryWarningCard";
+import { SubmissionsClosed } from "./ui/SubmissionsClosed";
 import { GuestAuthCard } from "./ui/GuestAuthCard";
 import { DraftNotice } from "./ui/DraftNotice";
 import { SubmissionForm } from "./ui/SubmissionForm";
@@ -60,6 +62,9 @@ export function SubmissionPage() {
 
   const { data: user } = useCurrentUserQuery();
   const logout = useLogout();
+  const submissions = useSubmissions();
+  // Admins may add a late talk, everyone else only finishes what was sent in time
+  const canSubmit = submissions.isOpen || user?.role === "admin";
 
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const [createdTalkId, setCreatedTalkId] = useState<number | null>(null);
@@ -497,6 +502,7 @@ export function SubmissionPage() {
         user={user}
         createdTalkId={createdTalkId}
         isSubmitted={isSubmitted}
+        canSubmit={canSubmit}
       />
 
       <div className="space-y-8">
@@ -507,7 +513,11 @@ export function SubmissionPage() {
           />
         )}
 
-        {!user ? (
+        {submissions.isLoading ? (
+          <p role="status" className="text-[#1a4d3e]">Загрузка…</p>
+        ) : !user && !canSubmit ? (
+          <SubmissionsClosed until={submissions.until} isGuest hasTalks={false} />
+        ) : !user ? (
           <GuestAuthCard />
         ) : !createdTalkId ? (
           <div className="space-y-6">
@@ -516,32 +526,39 @@ export function SubmissionPage() {
                 Вы меняете заявку №{editingTalkId}
               </p>
             )}
-            {hasRestoredDraft && !editingTalkId && <DraftNotice onClear={handleClearDraft} />}
+            {hasRestoredDraft && canSubmit && !editingTalkId && <DraftNotice onClear={handleClearDraft} />}
+
+            {!canSubmit && !editingTalkId && (
+              <SubmissionsClosed until={submissions.until} isGuest={false} hasTalks={myTalks.length > 0} />
+            )}
 
             {!editingTalkId && myTalks.length > 0 && (
               <MyActiveSubmissionsList
                 talks={myTalks}
+                canSubmit={canSubmit}
                 onSelectTalk={handleSelectActiveTalk}
                 onDeleteClick={(t) => setTalkToDelete(t)}
               />
             )}
 
-            <SubmissionForm
-              register={register}
-              handleSubmit={handleSubmit}
-              setValue={setValue}
-              watch={watch}
-              errors={errors}
-              sections={sections}
-              coAuthorsList={coAuthorsList}
-              onAddCoAuthor={handleAddCoAuthor}
-              onRemoveCoAuthor={handleRemoveCoAuthor}
-              onUpdateCoAuthor={handleUpdateCoAuthor}
-              onSubmit={onSaveTalk}
-              isPending={createTalk.isPending || updateTalk.isPending}
-              isEditing={Boolean(editingTalkId)}
-              onCancelEdit={handleCancelEdit}
-            />
+            {(canSubmit || editingTalkId) && (
+              <SubmissionForm
+                register={register}
+                handleSubmit={handleSubmit}
+                setValue={setValue}
+                watch={watch}
+                errors={errors}
+                sections={sections}
+                coAuthorsList={coAuthorsList}
+                onAddCoAuthor={handleAddCoAuthor}
+                onRemoveCoAuthor={handleRemoveCoAuthor}
+                onUpdateCoAuthor={handleUpdateCoAuthor}
+                onSubmit={onSaveTalk}
+                isPending={createTalk.isPending || updateTalk.isPending}
+                isEditing={Boolean(editingTalkId)}
+                onCancelEdit={handleCancelEdit}
+              />
+            )}
           </div>
         ) : isSubmitted ? (
           <SubmittedSuccessView
@@ -549,6 +566,7 @@ export function SubmissionPage() {
             talk={talk}
             currentSection={currentSection}
             user={user}
+            canSubmit={canSubmit}
             onReset={handleResetForm}
             onEditSubmission={handleEditSubmission}
             onDeleteSubmission={() => setTalkToDelete(talk || null)}

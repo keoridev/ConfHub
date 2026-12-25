@@ -9,6 +9,8 @@ export interface ScheduleSettings {
   /** Empty strings mean no lunch break */
   lunchStart: string;
   lunchEnd: string;
+  /** Last day new talks are accepted, "YYYY-MM-DD" */
+  submissionsUntil: string;
 }
 
 // Used until an admin saves settings; matches the timetable that was hardcoded before.
@@ -20,6 +22,7 @@ export const DEFAULT_SCHEDULE: ScheduleSettings = {
   keynoteMinutes: 15,
   lunchStart: "12:00",
   lunchEnd: "14:00",
+  submissionsUntil: "2026-11-10",
 };
 
 const toMinutes = (hhmm: string) => {
@@ -69,6 +72,18 @@ export function toLocalDayMinutes(iso: string): { day: string; minutes: number }
 }
 
 export { toClock as minutesToClock };
+
+/** The server makes the final decision; this one only shapes the pages */
+export function isSubmissionOpen(until: string, now = Date.now()): boolean {
+  return now < Date.parse(`${until}T00:00:00+06:00`) + 24 * 60 * 60 * 1000;
+}
+
+/** "10 ноября 2026" */
+export function formatFullDay(day: string): string {
+  return new Date(`${day}T12:00:00+06:00`)
+    .toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Bishkek" })
+    .replace(" г.", "");
+}
 
 /** "10 нояб, вт" */
 export function formatDayLabel(day: string): string {

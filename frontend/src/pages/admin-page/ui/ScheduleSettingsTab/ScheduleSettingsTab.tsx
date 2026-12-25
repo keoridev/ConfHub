@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { CalendarPlus, Clock, Coffee, Mic, RotateCcw, Save, Star, Trash2 } from "lucide-react";
+import { CalendarPlus, Clock, Coffee, Inbox, Mic, RotateCcw, Save, Star, Trash2 } from "lucide-react";
 import {
   DEFAULT_SCHEDULE,
   buildSlots,
   formatDayLabel,
+  isSubmissionOpen,
   useSaveScheduleMutation,
   useScheduleSettingsQuery,
   type ScheduleSettings,
@@ -14,6 +15,7 @@ const cardClass = "bg-white rounded-2xl border border-[#1a4d3e]/15 p-4 sm:p-5 sp
 const cardTitleClass = "flex items-center gap-2 text-sm font-extrabold text-[#1a4d3e]";
 
 function validate(s: ScheduleSettings): string | null {
+  if (!s.submissionsUntil) return "Укажите последний день приёма заявок";
   if (s.days.length === 0) return "Добавьте хотя бы один день конференции";
   if (s.days.some((d) => !d)) return "Заполните дату у каждого дня";
   if (!s.dayStart || !s.dayEnd || s.dayStart >= s.dayEnd) return "Начало дня должно быть раньше конца";
@@ -82,6 +84,30 @@ export function ScheduleSettingsTab() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Submissions */}
+        <div className={cardClass}>
+          <h3 className={cardTitleClass}>
+            <Inbox className="size-4 text-[#d4a84b]" />
+            Приём заявок на доклады
+          </h3>
+          <label className="admin-field">
+            <span className="admin-label">Последний день приёма</span>
+            <input
+              type="date"
+              value={form.submissionsUntil}
+              onChange={(e) => set("submissionsUntil", e.target.value)}
+              className="admin-input"
+            />
+          </label>
+          <p className="text-xs text-[#1a4d3e]">
+            <strong>
+              {form.submissionsUntil && isSubmissionOpen(form.submissionsUntil) ? "Приём будет открыт." : "Приём будет закрыт."}
+            </strong>{" "}
+            После этого дня новые заявки подать нельзя, но поданные можно доработать. Администратор может добавить доклад
+            в любое время.
+          </p>
+        </div>
+
         {/* Days */}
         <div className={cardClass}>
           <h3 className={cardTitleClass}>

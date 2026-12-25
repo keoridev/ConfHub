@@ -13,12 +13,14 @@ import { getSectionMeta } from "~shared/lib";
 
 interface MyActiveSubmissionsListProps {
   talks: Talk[];
+  canSubmit: boolean;
   onSelectTalk: (talkId: number) => void;
   onDeleteClick: (talk: Talk) => void;
 }
 
 export function MyActiveSubmissionsList({
   talks,
+  canSubmit,
   onSelectTalk,
   onDeleteClick,
 }: MyActiveSubmissionsListProps) {
@@ -28,13 +30,15 @@ export function MyActiveSubmissionsList({
     <Card className="border border-[#1a4d3e]/20 bg-white p-4 sm:p-7 rounded-2xl shadow-none space-y-1">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-lg font-bold text-[#1a4d3e]">Ваши заявки</h2>
-        <button
-          type="button"
-          onClick={() => document.getElementById("f-title")?.focus()}
-          className="text-sm font-bold text-[#1a4d3e] underline underline-offset-4 cursor-pointer py-1"
-        >
-          Заполнить новую
-        </button>
+        {canSubmit && (
+          <button
+            type="button"
+            onClick={() => document.getElementById("f-title")?.focus()}
+            className="text-sm font-bold text-[#1a4d3e] underline underline-offset-4 cursor-pointer py-1"
+          >
+            Заполнить новую
+          </button>
+        )}
       </div>
       <div className="divide-y divide-[#1a4d3e]/15">
         {talks.map((t) => {

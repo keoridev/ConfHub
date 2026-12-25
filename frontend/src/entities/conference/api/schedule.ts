@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "~shared/lib/api/client";
-import { DEFAULT_SCHEDULE, type ScheduleSettings } from "../model/schedule";
+import { useMemo } from "react";
+import { DEFAULT_SCHEDULE, formatFullDay, isSubmissionOpen, type ScheduleSettings } from "../model/schedule";
 
 const scheduleKey = ["conferences", "current", "schedule"] as const;
 
@@ -16,11 +17,27 @@ export function useScheduleSettingsQuery() {
     },
     staleTime: 1000 * 60 * 5,
   });
+  const saved = query.data?.schedule;
+  // Settings saved earlier may lack newer fields
+  const settings = useMemo(
+    () => ({ ...DEFAULT_SCHEDULE, ...saved, submissionsUntil: saved?.submissionsUntil || DEFAULT_SCHEDULE.submissionsUntil }),
+    [saved]
+  );
   return {
     ...query,
-    settings: query.data?.schedule ?? DEFAULT_SCHEDULE,
+    settings,
     isCustom: Boolean(query.data?.schedule),
     conferenceId: query.data?.conferenceId,
+  };
+}
+
+/** Whether new talks are accepted now, and the last day for them in words */
+export function useSubmissions() {
+  const { settings, isLoading } = useScheduleSettingsQuery();
+  return {
+    isLoading,
+    isOpen: isSubmissionOpen(settings.submissionsUntil),
+    until: formatFullDay(settings.submissionsUntil),
   };
 }
 
