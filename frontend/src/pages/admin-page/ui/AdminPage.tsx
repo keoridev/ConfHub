@@ -1,22 +1,18 @@
 import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronRight } from "lucide-react";
 import {
   useCurrentUserQuery,
-  useLogout,
   useTalksQuery,
   useSectionsQuery,
   useRoomsQuery,
 } from "~entities/talk/api/queries";
 import { pathKeys } from "~shared/lib";
-import { ConfirmLogoutModal } from "~shared/ui";
 
 import type { Tab, AdminStats } from "../model/types";
 import { useAdminSections } from "../model/useAdminSections";
 import { useAdminRooms } from "../model/useAdminRooms";
 import { useAdminSchedule } from "../model/useAdminSchedule";
 
-import { AdminHeader } from "./AdminHeader";
 import { AdminTabsNav, ADMIN_TABS } from "./AdminTabsNav";
 import { OverviewTab } from "./OverviewTab/OverviewTab";
 import { SectionsTab } from "./SectionsTab/SectionsTab";
@@ -28,10 +24,8 @@ import { DonationsTab } from "./DonationsTab/DonationsTab";
 export function AdminPage() {
   const navigate = useNavigate();
   const { data: user, isLoading: isUserLoading } = useCurrentUserQuery();
-  const logout = useLogout();
 
   const [activeTab, setActiveTab] = useState<Tab>("overview");
-  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
 
   useEffect(() => {
     if (!isUserLoading && (!user || user.role !== "admin")) {
@@ -69,12 +63,6 @@ export function AdminPage() {
     return { total, approved, rejected, pending, needsRevision, rate };
   }, [allTalks]);
 
-  const handleLogoutConfirm = () => {
-    setIsLogoutModalOpen(false);
-    logout();
-    navigate(pathKeys.login, { replace: true });
-  };
-
   const handleRefreshAll = () => {
     refetchTalks();
     refetchSections();
@@ -92,8 +80,6 @@ export function AdminPage() {
 
   return (
     <div className="admin-root">
-      <AdminHeader user={user} onLogout={() => setIsLogoutModalOpen(true)} />
-
       <AdminTabsNav
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -103,12 +89,8 @@ export function AdminPage() {
         onRefresh={handleRefreshAll}
       />
 
-      <main className="admin-main">
-        <div className="admin-breadcrumb">
-          <span>Администратор</span>
-          <ChevronRight className="size-3.5" />
-          <span>{ADMIN_TABS.find((t) => t.key === activeTab)?.label}</span>
-        </div>
+      <div className="admin-main">
+        <h1 className="admin-title">{ADMIN_TABS.find((t) => t.key === activeTab)?.label}</h1>
 
         {activeTab === "overview" && (
           <OverviewTab stats={stats} talks={allTalks} loading={talksLoading} />
@@ -164,18 +146,11 @@ export function AdminPage() {
         {activeTab === "regulations" && <ScheduleSettingsTab />}
 
         {activeTab === "donations" && <DonationsTab />}
-      </main>
+      </div>
 
       <footer className="admin-footer">
         © 2026 Conf-Hub / COMTEHNO — Панель администратора
       </footer>
-
-      <ConfirmLogoutModal
-        isOpen={isLogoutModalOpen}
-        onClose={() => setIsLogoutModalOpen(false)}
-        onConfirm={handleLogoutConfirm}
-        user={user}
-      />
     </div>
   );
 }

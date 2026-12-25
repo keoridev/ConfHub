@@ -8,24 +8,14 @@ import {
   BookOpen,
   Award,
   Building2,
-  ChevronDown,
+  ArrowRight,
 } from "lucide-react";
 import { Card } from "@heroui/react";
 import { pathKeys } from "~shared/lib";
 import { CountdownTimer } from "./CountdownTimer";
 import { CONFERENCE_END, CONFERENCE_START, SUBMISSION_END, isPast } from "../model/dates";
 
-interface HeroBannerProps {
-  timeString: string;
-  talksCount: number;
-  hallsCount: number;
-}
-
-export function HeroBanner({
-  timeString,
-  talksCount,
-  hallsCount,
-}: HeroBannerProps) {
+export function HeroBanner() {
   return (
     <Card className="bg-gradient-to-br from-[#123528] via-[#1a4d3e] to-[#0f2e23] text-white border border-[#1a4d3e]/30 rounded-3xl overflow-hidden shadow-2xl relative p-4 sm:p-7 md:p-9 space-y-6">
       {/* Background ambient lighting */}
@@ -33,7 +23,7 @@ export function HeroBanner({
       <div className="absolute bottom-0 left-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none -ml-20 -mb-20" />
 
       {/* Institutional Bar */}
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2.5 border-b border-white/10 pb-4">
+      <div className="relative z-10 hidden sm:flex flex-wrap items-center justify-between gap-2.5 border-b border-white/10 pb-4">
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
           <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-white shadow-xs">
             <Building2 className="size-3.5 text-[#d4a84b] shrink-0" />
@@ -58,23 +48,44 @@ export function HeroBanner({
           <span>XVIII Международная научно-практическая конференция-конкурс</span>
         </div>
 
-        <h1 className="text-xl sm:text-3xl md:text-4xl lg:text-5xl font-black tracking-tight leading-tight sm:leading-none text-white break-words">
+        <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black tracking-tight leading-tight sm:leading-none text-white break-words">
           «ИННОВАЦИОННЫЕ ТЕХНОЛОГИИ И ПЕРЕДОВЫЕ РЕШЕНИЯ»
         </h1>
 
-        <p className="text-xs sm:text-sm md:text-base text-white/85 max-w-3xl leading-relaxed font-normal pt-1">
+        <p className="text-sm md:text-base text-white/85 max-w-3xl leading-relaxed font-normal pt-1">
           Конкурс научных докладов студентов и молодых учёных. Цифровой каталог докладов, актуальное расписание заседаний секций и подача тезисов выступлений.
         </p>
       </div>
 
+      {/* The two things people come here for */}
+      <div className="relative z-10">
+        <div className="flex flex-col sm:flex-row gap-2.5">
+          <Link
+            to={pathKeys.submission}
+            className="px-5 sm:px-6 py-3 rounded-2xl bg-[#d4a84b] hover:bg-[#c4983b] text-[#123528] font-black text-xs sm:text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 group cursor-pointer"
+          >
+            <Send className="size-4 text-[#1a4d3e] group-hover:translate-x-0.5 transition-transform" />
+            <span>Подать заявку на доклад</span>
+          </Link>
+
+          <Link
+            to={pathKeys.program}
+            className="px-4 sm:px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm border border-white/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>Смотреть программу и доклады</span>
+            <ArrowRight className="size-4 text-[#e6c16c]" />
+          </Link>
+        </div>
+      </div>
+
       {/* Dedicated Countdown Ribbon - Never overflows on any screen width */}
-      <div className="relative z-10 bg-white/10 backdrop-blur-md p-3 sm:p-4 rounded-2xl border border-white/15 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-inner">
-        <div className="flex items-center gap-2.5 text-center sm:text-left">
+      <div className="relative z-10 bg-white/10 backdrop-blur-md p-3 sm:p-4 rounded-2xl border border-white/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 text-left">
           <div className="size-9 rounded-xl bg-[#d4a84b]/20 text-[#e6c16c] flex items-center justify-center shrink-0">
             <Clock className="size-4" />
           </div>
           <div>
-            <span className="text-[10px] text-white/60 uppercase font-bold tracking-wider block">
+            <span className="text-[11px] text-white/80 uppercase font-bold tracking-wider block">
               {isPast(CONFERENCE_START) ? "Начало конференции" : "Обратный отсчёт до старта"}
             </span>
             <span className="text-xs sm:text-sm font-extrabold text-white">
@@ -90,11 +101,11 @@ export function HeroBanner({
       {/* Key Meta Information: 3 balanced cards */}
       <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs font-semibold">
         <div className="bg-white/10 backdrop-blur-md p-3.5 rounded-2xl border border-white/15 flex items-center gap-3">
-          <div className="size-9 rounded-xl bg-[#d4a84b] text-[#1a4d3e] flex items-center justify-center shrink-0">
+          <div className="size-9 rounded-xl bg-[#d4a84b] text-[#123528] flex items-center justify-center shrink-0">
             <CalendarDays className="size-5" />
           </div>
           <div>
-            <span className="text-white/60 block text-[10px] uppercase font-bold tracking-wider">
+            <span className="text-white/80 block text-[11px] uppercase font-bold tracking-wider">
               Даты проведения
             </span>
             <span className="text-white font-extrabold text-xs sm:text-sm">
@@ -108,7 +119,7 @@ export function HeroBanner({
             <MapPin className="size-5" />
           </div>
           <div>
-            <span className="text-white/60 block text-[10px] uppercase font-bold tracking-wider">
+            <span className="text-white/80 block text-[11px] uppercase font-bold tracking-wider">
               Площадка
             </span>
             <span className="text-white font-extrabold text-xs sm:text-sm">
@@ -122,7 +133,7 @@ export function HeroBanner({
             <BookOpen className="size-5" />
           </div>
           <div>
-            <span className="text-white/60 block text-[10px] uppercase font-bold tracking-wider">
+            <span className="text-white/80 block text-[11px] uppercase font-bold tracking-wider">
               Приём тезисов
             </span>
             <span className="text-emerald-300 font-extrabold text-xs sm:text-sm">
@@ -132,38 +143,6 @@ export function HeroBanner({
         </div>
       </div>
 
-      {/* Action Buttons & Current Time Bar */}
-      <div className="relative z-10 pt-3 border-t border-white/10 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            to={pathKeys.submission}
-            className="px-5 sm:px-6 py-3 rounded-2xl bg-[#d4a84b] hover:bg-[#c4983b] text-[#1a4d3e] font-black text-xs sm:text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 group cursor-pointer"
-          >
-            <Send className="size-4 text-[#1a4d3e] group-hover:translate-x-0.5 transition-transform" />
-            <span>Подать заявку на доклад</span>
-          </Link>
-
-          <Link
-            to={pathKeys.program}
-            className="px-4 sm:px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm border border-white/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <span>Смотреть программу и доклады</span>
-            <ChevronDown className="size-4 text-[#e6c16c]" />
-          </Link>
-        </div>
-
-        <div className="flex items-center gap-2.5 text-xs text-white/70 self-start sm:self-auto flex-wrap">
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15">
-            <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Бишкек:</span>
-            <span className="font-mono font-bold text-white">{timeString}</span>
-          </div>
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15">
-            <Clock className="size-3.5 text-[#d4a84b]" />
-            <span>Докладов: <strong className="text-white">{talksCount}</strong> • Секций: <strong className="text-white">{hallsCount}</strong></span>
-          </div>
-        </div>
-      </div>
     </Card>
   );
 }

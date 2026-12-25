@@ -1,3 +1,4 @@
+import { useDialog } from "~shared/lib/useDialog";
 import { useState, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -235,6 +236,8 @@ export function AllTalksTable({ talks, loading, sections: propSections }: AllTal
     };
   }, [talks]);
 
+  const dialogRef = useDialog(!!previewTalk, () => setPreviewTalk(null));
+
   return (
     <>
       {/* Top Header & Search / Action Toolbar */}
@@ -263,6 +266,7 @@ export function AllTalksTable({ talks, loading, sections: propSections }: AllTal
           {/* Section dropdown */}
           {uniqueSections.length > 0 && (
             <select
+              aria-label="Направление"
               value={sectionFilter}
               onChange={(e) => setSectionFilter(e.target.value)}
               className="w-full sm:w-auto min-w-0 px-3 py-2 rounded-xl border border-[#1a4d3e]/20 bg-white text-xs font-semibold text-[#1a4d3e] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/20 cursor-pointer"
@@ -368,7 +372,7 @@ export function AllTalksTable({ talks, loading, sections: propSections }: AllTal
             onClick={() => setHasDocFilter(hasDocFilter === "with_doc" ? "all" : "with_doc")}
             className={`px-3 py-1 rounded-lg font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
               hasDocFilter === "with_doc"
-                ? "bg-[#d4a84b] text-[#1a4d3e] shadow-2xs font-bold"
+                ? "bg-[#d4a84b] text-[#123528] shadow-2xs font-bold"
                 : "bg-white border border-[#1a4d3e]/15 text-[#1a4d3e] hover:bg-[#1a4d3e]/5"
             }`}
           >
@@ -477,7 +481,7 @@ export function AllTalksTable({ talks, loading, sections: propSections }: AllTal
                             <span>• Рук: <strong>{talk.supervisor}</strong></span>
                           )}
                           {talk.coAuthors && talk.coAuthors.length > 0 && (
-                            <span className="text-[#d4a84b] font-medium">• +{talk.coAuthors.length} соавт.</span>
+                            <span className="text-[#80601a] font-medium">• +{talk.coAuthors.length} соавт.</span>
                           )}
                         </div>
                       </td>
@@ -569,7 +573,7 @@ export function AllTalksTable({ talks, loading, sections: propSections }: AllTal
                             className={`px-2 py-1 rounded-lg border text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
                               talk.isKeynote
                                 ? "bg-amber-100 hover:bg-amber-200 border-amber-300 text-amber-900 shadow-2xs font-bold"
-                                : "border-[#1a4d3e]/20 text-[#1a4d3e]/70 hover:text-[#1a4d3e] hover:bg-[#1a4d3e]/10"
+                                : "border-[#1a4d3e]/20 text-[#1a4d3e]/80 hover:text-[#1a4d3e] hover:bg-[#1a4d3e]/10"
                             }`}
                             title={talk.isKeynote ? "Снять статус главного доклада" : `Сделать главным докладом секции (${keynoteMin} мин)`}
                           >
@@ -589,7 +593,7 @@ export function AllTalksTable({ talks, loading, sections: propSections }: AllTal
 
                           <Link
                             to={pathKeys.talk.build(String(talk.id))}
-                            className="p-1 text-[#1a4d3e]/60 hover:text-[#1a4d3e] transition-colors rounded-lg hover:bg-[#1a4d3e]/5"
+                            className="p-1 text-[#1a4d3e]/80 hover:text-[#1a4d3e] transition-colors rounded-lg hover:bg-[#1a4d3e]/5"
                             title="Открыть страницу доклада"
                           >
                             <ExternalLink className="size-3.5" />
@@ -632,6 +636,7 @@ export function AllTalksTable({ talks, loading, sections: propSections }: AllTal
               <div className="flex items-center gap-1.5">
                 <span>Строк:</span>
                 <select
+                  aria-label="Строк на странице"
                   value={pageSize}
                   onChange={(e) => {
                     setPageSize(Number(e.target.value));
@@ -727,12 +732,11 @@ export function AllTalksTable({ talks, loading, sections: propSections }: AllTal
       {/* Quick Details Modal for Admin */}
       {previewTalk && (
         <div
-          role="dialog"
-          aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
           onClick={() => setPreviewTalk(null)}
         >
           <div
+            ref={dialogRef} role="dialog" aria-modal="true" aria-label="Доклад"
             className="w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-[#1a4d3e]/20 p-4 sm:p-7 space-y-4 sm:space-y-5 max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >

@@ -121,7 +121,7 @@ export function ChangePasswordPage() {
 
           <div className="max-w-md mx-auto bg-white rounded-3xl border-2 border-[#1a4d3e]/15 p-6 sm:p-8 shadow-lg shadow-[#1a4d3e]/5 animate-in fade-in duration-200">
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="text-xs text-[#1a4d3e]/70">
+              <div className="text-xs text-[#1a4d3e]/80">
                 Логин: <span className="font-bold text-[#1a4d3e]">{currentUser.login}</span>
               </div>
 
@@ -134,7 +134,7 @@ export function ChangePasswordPage() {
                   <span className="text-danger">*</span>
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/40">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/75">
                     <KeyRound className="size-4" />
                   </div>
                   <input
@@ -150,7 +150,8 @@ export function ChangePasswordPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#1a4d3e]/50 hover:text-[#1a4d3e] cursor-pointer"
+                    aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
+                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#1a4d3e]/75 hover:text-[#1a4d3e] cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>
@@ -165,7 +166,7 @@ export function ChangePasswordPage() {
                   Новый пароль <span className="text-danger">*</span>
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/40">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/75">
                     <Lock className="size-4" />
                   </div>
                   <input
@@ -190,7 +191,7 @@ export function ChangePasswordPage() {
                   Повтор нового пароля <span className="text-danger">*</span>
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/40">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/75">
                     <Lock className="size-4" />
                   </div>
                   <input
@@ -240,7 +241,7 @@ export function ChangePasswordPage() {
         </div>
       </main>
 
-      <footer className="w-full max-w-6xl mx-auto px-4 py-6 text-center text-xs text-[#1a4d3e]/50">
+      <footer className="w-full max-w-6xl mx-auto px-4 py-6 text-center text-xs text-[#1a4d3e]/75">
         © 2026 Conf-Hub / COMTEHNO — Научно-практическая конференция
       </footer>
     </div>

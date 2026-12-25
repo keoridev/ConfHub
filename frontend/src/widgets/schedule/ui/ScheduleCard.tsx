@@ -1,3 +1,4 @@
+import { roomLabel } from "~shared/lib/roomLabel";
 import { Clock, MapPin, Star, Video } from "lucide-react";
 import { Card, Chip } from "@heroui/react";
 import { Link } from "react-router-dom";
@@ -87,7 +88,7 @@ export function ScheduleCard({
                   </span>
                   <span className="flex items-center gap-1 text-muted-foreground bg-[#f5f3ed] px-2 py-0.5 rounded-md">
                     <MapPin className="size-3" />
-                    Зал {talk.room.name}
+                    {roomLabel(talk.room.name)}
                   </span>
                 </>
               )}
@@ -149,7 +150,7 @@ export function ScheduleCard({
                 variant="soft"
                 className="border-[#1a4d3e]/30 text-[#1a4d3e] font-medium flex items-center gap-1"
               >
-                <div className="flex items-center gap-1"><MapPin className="size-3.5" /> Зал {talk.room.name}</div>
+                <div className="flex items-center gap-1"><MapPin className="size-3.5" /> {roomLabel(talk.room.name)}</div>
               </Chip>
             )}
             {talk.format === "online" && (

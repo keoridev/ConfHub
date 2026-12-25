@@ -91,14 +91,15 @@ export function ScheduleSettingsTab() {
           <div className="space-y-2">
             {form.days.map((day, i) => (
               <div key={i} className="flex items-center gap-2">
-                <span className="w-16 shrink-0 text-xs font-bold text-[#1a4d3e]/70">День {i + 1}</span>
+                <span className="w-16 shrink-0 text-xs font-bold text-[#1a4d3e]/80">День {i + 1}</span>
                 <input
                   type="date"
+                  aria-label={`День ${i + 1}`}
                   value={day}
                   onChange={(e) => set("days", form.days.map((d, j) => (j === i ? e.target.value : d)))}
                   className="admin-input flex-1 min-w-0"
                 />
-                <span className="hidden sm:block w-28 shrink-0 text-xs text-[#1a4d3e]/60">
+                <span className="hidden sm:block w-28 shrink-0 text-xs text-[#1a4d3e]/80">
                   {day ? formatDayLabel(day) : ""}
                 </span>
                 <button

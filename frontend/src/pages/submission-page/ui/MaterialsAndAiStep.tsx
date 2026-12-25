@@ -249,7 +249,7 @@ export function MaterialsAndAiStep({
         <div className="rounded-2xl border border-[#d4a84b]/40 bg-[#d4a84b]/5 p-5 sm:p-6 space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-[#d4a84b] text-[#1a4d3e]">
+              <div className="p-2 rounded-xl bg-[#d4a84b] text-[#123528]">
                 <Sparkles className="size-5" />
               </div>
               <div>

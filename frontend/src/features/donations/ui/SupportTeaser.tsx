@@ -29,7 +29,7 @@ export function SupportTeaser() {
         </div>
         <Link
           to={pathKeys.support}
-          className="shrink-0 self-start md:self-auto px-6 py-3.5 rounded-2xl bg-[#d4a84b] hover:bg-[#c4983b] text-[#1a4d3e] font-black text-sm transition-colors"
+          className="shrink-0 self-start md:self-auto px-6 py-3.5 rounded-2xl bg-[#d4a84b] hover:bg-[#c4983b] text-[#123528] font-black text-sm transition-colors"
         >
           Выбрать секцию и поддержать
         </Link>

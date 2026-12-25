@@ -257,7 +257,7 @@ export function DonationsTab() {
         </div>
 
         <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
-          <span className="text-xs font-bold uppercase tracking-wider text-amber-600">
+          <span className="text-xs font-bold uppercase tracking-wider text-amber-700">
             Ожидают проверки
           </span>
           <p className="text-2xl font-black text-amber-700 mt-1">{pendingCount}</p>
@@ -297,6 +297,7 @@ export function DonationsTab() {
               {exportCsv.isPending ? "Готовим файл…" : "Скачать все взносы (CSV)"}
             </button>
             <select
+              aria-label="Статус"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold text-slate-700"
@@ -308,6 +309,7 @@ export function DonationsTab() {
             </select>
 
             <select
+              aria-label="Секция"
               value={sectionFilter}
               onChange={(e) => setSectionFilter(Number(e.target.value))}
               className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold text-slate-700 max-w-[220px]"
@@ -471,8 +473,8 @@ export function DonationsTab() {
             ))}
 
             <div>
-              <label className="block font-bold text-slate-700 mb-1">MBank юрлица</label>
-              <input
+              <label htmlFor="d-mbank" className="block font-bold text-slate-700 mb-1">MBank юрлица</label>
+              <input id="d-mbank"
                 type="text"
                 value={settingsForm.mbankPhone}
                 onChange={(e) => setSettingsForm({ ...settingsForm, mbankPhone: e.target.value })}
@@ -482,8 +484,8 @@ export function DonationsTab() {
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 mb-1">О!Деньги юрлица</label>
-              <input
+              <label htmlFor="d-odengi" className="block font-bold text-slate-700 mb-1">О!Деньги юрлица</label>
+              <input id="d-odengi"
                 type="text"
                 value={settingsForm.odengiPhone}
                 onChange={(e) => setSettingsForm({ ...settingsForm, odengiPhone: e.target.value })}
@@ -552,10 +554,10 @@ export function DonationsTab() {
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block font-bold text-slate-700 mb-1">
+              <label htmlFor="d-bank" className="block font-bold text-slate-700 mb-1">
                 Банковские реквизиты (р/с, БИК, ИНН)
               </label>
-              <textarea
+              <textarea id="d-bank"
                 rows={2}
                 value={settingsForm.bankDetails}
                 onChange={(e) => setSettingsForm({ ...settingsForm, bankDetails: e.target.value })}
@@ -565,8 +567,8 @@ export function DonationsTab() {
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block font-bold text-slate-700 mb-1">Инструкция спонсорам</label>
-              <textarea
+              <label htmlFor="d-instr" className="block font-bold text-slate-700 mb-1">Инструкция спонсорам</label>
+              <textarea id="d-instr"
                 rows={2}
                 value={settingsForm.instructions}
                 onChange={(e) => setSettingsForm({ ...settingsForm, instructions: e.target.value })}
@@ -656,7 +658,8 @@ export function DonationsTab() {
                     onChange={(e) =>
                       setGoalDrafts({ ...goalDrafts, [s.sectionId]: e.target.value })
                     }
-                    className="w-24 px-2 py-1 rounded-lg border border-slate-300 bg-white font-mono text-xs text-right"
+                    aria-label={`Цель, сом: ${s.sectionTitle}`}
+                    className="w-24 px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-xs text-right"
                   />
                   <button
                     type="button"

@@ -33,8 +33,14 @@ export function AdminTabsNav({
         {ADMIN_TABS.map((t) => (
           <button
             key={t.key}
+            type="button"
+            aria-current={activeTab === t.key ? "page" : undefined}
             className={`admin-tab-btn ${activeTab === t.key ? "admin-tab-btn-active" : ""}`}
-            onClick={() => onTabChange(t.key)}
+            onClick={(e) => {
+              // On a phone the row scrolls: bring the chosen tab fully into view
+              e.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+              onTabChange(t.key);
+            }}
           >
             {t.icon}
             <span>{t.label}</span>

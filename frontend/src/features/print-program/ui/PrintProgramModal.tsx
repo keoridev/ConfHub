@@ -1,3 +1,4 @@
+import { useDialog } from "~shared/lib/useDialog";
 import { useState, useMemo, useEffect, Fragment } from "react";
 import { toast } from "sonner";
 import {
@@ -238,6 +239,7 @@ export function PrintProgramModal({
     return orientation === "landscape" ? "max-w-[297mm]" : "max-w-[210mm]";
   }, [paperFormat, orientation]);
 
+  const dialogRef = useDialog(isOpen, onClose);
   if (!isOpen) return null;
 
   // ── Clean Window Printing ───────────────────
@@ -868,7 +870,7 @@ export function PrintProgramModal({
         }
       `}</style>
 
-      <div className="w-full max-w-6xl bg-white rounded-3xl shadow-2xl border border-[#1a4d3e]/20 max-h-[96vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 print:border-none print:shadow-none print:max-h-none print:overflow-visible">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Печать программы" className="w-full max-w-6xl bg-white rounded-3xl shadow-2xl border border-[#1a4d3e]/20 max-h-[96vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 print:border-none print:shadow-none print:max-h-none print:overflow-visible">
         {/* Modal Controls Toolbar */}
         <div className="print:hidden p-4 sm:p-5 border-b border-[#1a4d3e]/15 bg-[#fbfaf7] flex flex-col gap-3 shrink-0">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1003,7 +1005,7 @@ export function PrintProgramModal({
                       </span>
                     )}
                   </span>
-                  <span className="block text-[11px] text-[#1a4d3e]/70 truncate">
+                  <span className="block text-[11px] text-[#1a4d3e]/80 truncate">
                     {savedCover
                       ? "Шапка, заголовок и дата этой секции — нажмите, чтобы изменить"
                       : "Сейчас общий титульник конференции — нажмите, чтобы задать свой"}

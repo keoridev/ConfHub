@@ -1,7 +1,5 @@
 import {
-  CalendarDays,
   Award,
-  BookOpen,
   Building2,
   UserCheck,
 } from "lucide-react";
@@ -61,12 +59,12 @@ export function EventOverview() {
     <div id="about-event" className="space-y-10 sm:space-y-12">
       {/* Organizers Highlight */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Card className="p-5 sm:p-6 bg-white border border-[#1a4d3e]/15 rounded-3xl shadow-xs flex items-start gap-4">
+        <Card className="p-5 sm:p-6 bg-white border border-[#1a4d3e]/15 rounded-3xl shadow-xs flex flex-row items-start gap-4">
           <div className="size-11 sm:size-12 rounded-2xl bg-[#1a4d3e]/10 text-[#1a4d3e] flex items-center justify-center shrink-0">
             <Building2 className="size-5 sm:size-6 text-[#1a4d3e]" />
           </div>
           <div className="space-y-1">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-[#d4a84b]">
+            <span className="text-[10px] uppercase font-bold tracking-wider text-[#80601a]">
               Главный соорганизатор
             </span>
             <h3 className="text-sm sm:text-base font-extrabold text-[#1a4d3e]">
@@ -78,12 +76,12 @@ export function EventOverview() {
           </div>
         </Card>
 
-        <Card className="p-5 sm:p-6 bg-white border border-[#1a4d3e]/15 rounded-3xl shadow-xs flex items-start gap-4">
+        <Card className="p-5 sm:p-6 bg-white border border-[#1a4d3e]/15 rounded-3xl shadow-xs flex flex-row items-start gap-4">
           <div className="size-11 sm:size-12 rounded-2xl bg-[#d4a84b]/15 text-[#1a4d3e] flex items-center justify-center shrink-0">
             <Award className="size-5 sm:size-6 text-[#d4a84b]" />
           </div>
           <div className="space-y-1">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-[#d4a84b]">
+            <span className="text-[10px] uppercase font-bold tracking-wider text-[#80601a]">
               Базовая площадка конференции
             </span>
             <h3 className="text-sm sm:text-base font-extrabold text-[#1a4d3e]">
@@ -100,10 +98,6 @@ export function EventOverview() {
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-2 border-b border-[#1a4d3e]/10">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#d4a84b]">
-              <CalendarDays className="size-3.5" />
-              <span>График проведения мероприятия</span>
-            </div>
             <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-[#1a4d3e] tracking-tight mt-0.5">
               Ключевые даты и этапы конференции
             </h2>
@@ -132,18 +126,18 @@ export function EventOverview() {
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                       isActive(step)
                         ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                        : "bg-[#f5f3ed] text-[#1a4d3e]/70 border border-[#1a4d3e]/10"
+                        : "bg-[#f5f3ed] text-[#1a4d3e]/80 border border-[#1a4d3e]/10"
                     }`}
                   >
                     {isPast(step.until) ? "Завершено" : isActive(step) ? "Текущий этап" : step.badge}
                   </span>
                 </div>
-                <h4 className="text-xs font-black uppercase tracking-wider text-[#d4a84b]">
+                <p className="text-xs font-black uppercase tracking-wider text-[#80601a]">
                   {step.date}
-                </h4>
-                <p className="text-sm font-bold text-[#1a4d3e] leading-snug">
-                  {step.title}
                 </p>
+                <h3 className="text-sm font-bold text-[#1a4d3e] leading-snug">
+                  {step.title}
+                </h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   {step.desc}
                 </p>
@@ -157,16 +151,12 @@ export function EventOverview() {
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-2 border-b border-[#1a4d3e]/10">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#d4a84b]">
-              <BookOpen className="size-3.5" />
-              <span>Конкурсные направления</span>
-            </div>
             <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-[#1a4d3e] tracking-tight mt-0.5">
               Секции XVIII Международной конференции
             </h2>
           </div>
           <span className="text-xs font-semibold text-muted-foreground">
-            13 конкурсных научных направлений
+            Направлений: {sectionsList.length}
           </span>
         </div>
 
@@ -176,11 +166,11 @@ export function EventOverview() {
             return (
               <Card
                 key={idx}
-                className="p-5 sm:p-6 bg-white border border-[#1a4d3e]/15 rounded-3xl shadow-xs space-y-3 relative overflow-hidden flex flex-col justify-between"
+                className="p-4 sm:p-6 bg-white border border-[#1a4d3e]/15 rounded-3xl shadow-xs gap-3 relative overflow-hidden flex flex-col justify-between"
               >
-                <div className="space-y-3">
+                <div className="flex items-start gap-3">
                   <div
-                    className="size-11 sm:size-12 rounded-2xl flex items-center justify-center text-white shadow-xs"
+                    className="size-11 rounded-2xl shrink-0 flex items-center justify-center text-white shadow-xs"
                     style={{ backgroundColor: sec.bgColor || "#1a4d3e" }}
                   >
                     <Icon className="size-5 sm:size-6" />

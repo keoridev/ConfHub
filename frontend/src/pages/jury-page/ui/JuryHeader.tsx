@@ -69,7 +69,7 @@ export function JuryHeader({
 
           {user ? (
             <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/15 shrink-0 flex items-center gap-3.5 self-start md:self-auto">
-              <div className="size-11 rounded-xl bg-[#d4a84b] text-[#1a4d3e] flex items-center justify-center font-bold text-base shadow-xs">
+              <div className="size-11 rounded-xl bg-[#d4a84b] text-[#123528] flex items-center justify-center font-bold text-base shadow-xs">
                 {user.fullName ? user.fullName[0].toUpperCase() : <Scale className="size-5" />}
               </div>
               <div>
@@ -87,7 +87,6 @@ export function JuryHeader({
                   </button>
                 </div>
                 <div className="flex items-center gap-1.5 text-xs text-[#d4a84b] font-medium mt-0.5">
-                  <span className="size-2 rounded-full bg-[#d4a84b] animate-pulse" />
                   <span>Член жюри</span>
                 </div>
                 <p className="text-[10px] text-white/60">Активная сессия</p>
@@ -196,15 +195,7 @@ export function JuryHeader({
             >
               <Clock className="size-3.5 sm:size-4 text-[#d4a84b]" />
               <span>На рассмотрении</span>
-              <span
-                className={`px-2 py-0.5 rounded-full text-xs ${
-                  activeTab === "pending_review"
-                    ? "bg-white/20 text-white"
-                    : "bg-[#1a4d3e]/10 text-[#1a4d3e]"
-                }`}
-              >
-                {activeTab === "pending_review" ? tabCount : "•"}
-              </span>
+              {activeTab === "pending_review" && <span className="px-2 py-0.5 rounded-full text-xs bg-white/20 text-white">{tabCount}</span>}
             </button>
 
             <button
@@ -218,15 +209,7 @@ export function JuryHeader({
             >
               <CheckCircle2 className="size-3.5 sm:size-4 text-emerald-400" />
               <span>Одобренные</span>
-              <span
-                className={`px-2 py-0.5 rounded-full text-xs ${
-                  activeTab === "approved"
-                    ? "bg-white/20 text-white"
-                    : "bg-[#1a4d3e]/10 text-[#1a4d3e]"
-                }`}
-              >
-                {activeTab === "approved" ? tabCount : "•"}
-              </span>
+              {activeTab === "approved" && <span className="px-2 py-0.5 rounded-full text-xs bg-white/20 text-white">{tabCount}</span>}
             </button>
 
             <button
@@ -240,15 +223,7 @@ export function JuryHeader({
             >
               <AlertTriangle className="size-3.5 sm:size-4 text-amber-400" />
               <span>На доработке</span>
-              <span
-                className={`px-2 py-0.5 rounded-full text-xs ${
-                  activeTab === "needs_revision"
-                    ? "bg-white/20 text-white"
-                    : "bg-[#1a4d3e]/10 text-[#1a4d3e]"
-                }`}
-              >
-                {activeTab === "needs_revision" ? tabCount : "•"}
-              </span>
+              {activeTab === "needs_revision" && <span className="px-2 py-0.5 rounded-full text-xs bg-white/20 text-white">{tabCount}</span>}
             </button>
 
             <button
@@ -262,15 +237,7 @@ export function JuryHeader({
             >
               <X className="size-3.5 sm:size-4 text-rose-400" />
               <span>Отклонённые</span>
-              <span
-                className={`px-2 py-0.5 rounded-full text-xs ${
-                  activeTab === "rejected"
-                    ? "bg-white/20 text-white"
-                    : "bg-[#1a4d3e]/10 text-[#1a4d3e]"
-                }`}
-              >
-                {activeTab === "rejected" ? tabCount : "•"}
-              </span>
+              {activeTab === "rejected" && <span className="px-2 py-0.5 rounded-full text-xs bg-white/20 text-white">{tabCount}</span>}
             </button>
           </div>
 
@@ -298,7 +265,7 @@ export function JuryHeader({
                   type="button"
                   onClick={() => setSearchQuery("")}
                   title="Очистить поиск"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-[#1a4d3e]/50 hover:text-[#1a4d3e] hover:bg-[#1a4d3e]/5 cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-[#1a4d3e]/75 hover:text-[#1a4d3e] hover:bg-[#1a4d3e]/5 cursor-pointer"
                 >
                   <X className="size-4" />
                 </button>
@@ -307,7 +274,7 @@ export function JuryHeader({
           </div>
 
           {(selectedSectionId !== "all" || searchQuery.trim()) && (
-            <div className="flex items-center justify-between gap-3 text-xs text-[#1a4d3e]/70">
+            <div className="flex items-center justify-between gap-3 text-xs text-[#1a4d3e]/80">
               <span>
                 Найдено: <span className="font-bold text-[#1a4d3e]">{filteredCount}</span> из {tabCount}
               </span>

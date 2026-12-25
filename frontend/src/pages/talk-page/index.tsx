@@ -1,3 +1,4 @@
+import { roomLabel } from "~shared/lib/roomLabel";
 import { useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import {
@@ -136,7 +137,7 @@ export function TalkPage() {
       <div className="flex items-center justify-between gap-4">
         <Link
           to={pathKeys.conference.build("demo")}
-          className="text-xs sm:text-sm font-semibold text-[#1a4d3e]/70 flex items-center gap-1.5 hover:text-[#1a4d3e] transition-colors group"
+          className="text-xs sm:text-sm font-semibold text-[#1a4d3e]/80 flex items-center gap-1.5 hover:text-[#1a4d3e] transition-colors group"
         >
           <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-1" />
           <span>К расписанию программы</span>
@@ -218,7 +219,7 @@ export function TalkPage() {
           {talk.room?.name && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f5f3ed] text-[#1a4d3e] text-xs font-bold border border-[#1a4d3e]/10">
               <MapPin className="size-3.5 text-[#1a4d3e]" />
-              <span>Аудитория {talk.room.name}</span>
+              <span>{roomLabel(talk.room.name)}</span>
             </span>
           )}
 
@@ -318,7 +319,7 @@ export function TalkPage() {
         {/* Keywords */}
         {talk.tags && talk.tags.length > 0 && (
           <div className="space-y-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#1a4d3e]/70 flex items-center gap-1.5">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#1a4d3e]/80 flex items-center gap-1.5">
               <Tag className="size-3.5 text-[#d4a84b]" />
               Ключевые слова
             </h3>
@@ -463,7 +464,7 @@ export function TalkPage() {
           <div className="pt-2 text-center">
             <Link
               to={pathKeys.conference.build("demo")}
-              className="text-xs text-[#1a4d3e]/70 hover:text-[#1a4d3e] underline font-medium"
+              className="text-xs text-[#1a4d3e]/80 hover:text-[#1a4d3e] underline font-medium"
             >
               Смотреть другие доклады в программе →
             </Link>
@@ -488,7 +489,7 @@ export function TalkPage() {
 
         <Link
           to={pathKeys.submission}
-          className="shrink-0 py-3.5 px-6 rounded-2xl bg-[#d4a84b] hover:bg-[#c4983b] text-[#1a4d3e] font-extrabold text-sm shadow-md transition-all text-center"
+          className="shrink-0 py-3.5 px-6 rounded-2xl bg-[#d4a84b] hover:bg-[#c4983b] text-[#123528] font-extrabold text-sm shadow-md transition-all text-center"
         >
           Подать заявку на доклад
         </Link>

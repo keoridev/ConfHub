@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useDialog } from "~shared/lib/useDialog";
 import { LogOut, X, AlertTriangle } from "lucide-react";
 
 interface ConfirmLogoutModalProps {
@@ -32,25 +32,16 @@ export function ConfirmLogoutModal({
       : rawRole === "student"
       ? "Студент"
       : rawRole;
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
 
+  const dialogRef = useDialog(isOpen, onClose);
   if (!isOpen) return null;
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
       onClick={onClose}
     >
-      <div
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Выход из аккаунта"
         className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-[#1a4d3e]/20 p-6 sm:p-7 space-y-6 animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
@@ -62,7 +53,7 @@ export function ConfirmLogoutModal({
             type="button"
             onClick={onClose}
             className="size-8 rounded-full hover:bg-black/5 text-[#1a4d3e]/60 hover:text-[#1a4d3e] flex items-center justify-center transition-colors cursor-pointer"
-            title="Закрыть"
+            aria-label="Закрыть"
           >
             <X className="size-4" />
           </button>

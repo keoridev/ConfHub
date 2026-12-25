@@ -1,3 +1,4 @@
+import { useDialog } from "~shared/lib/useDialog";
 import React from "react";
 import { Check, X, AlertCircle, Zap, Star } from "lucide-react";
 import { Button } from "@heroui/react";
@@ -53,6 +54,7 @@ export function JuryApproveModal({
   onConfirm,
   isPending,
 }: JuryApproveModalProps) {
+  const dialogRef = useDialog(isOpen && !!targetTalk, () => !isPending && onClose());
   if (!isOpen || !targetTalk) return null;
 
   const isKeynote = isKeynoteOption ?? targetTalk.isKeynote;
@@ -61,8 +63,8 @@ export function JuryApproveModal({
   const [slotStart, slotEnd] = selectedSlot ? selectedSlot.split(" - ") : ["", ""];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1a4d3e]/40 backdrop-blur-xs p-3 sm:p-4">
-      <div className="bg-white rounded-3xl border border-[#1a4d3e]/20 shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-4 sm:p-7 md:p-8 space-y-5 animate-in fade-in zoom-in-95">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1a4d3e]/40 backdrop-blur-xs p-3 sm:p-4 animate-in fade-in duration-200">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Утверждение доклада" className="bg-white rounded-3xl border border-[#1a4d3e]/20 shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-4 sm:p-7 md:p-8 space-y-5 animate-in fade-in zoom-in-95">
         <div className="flex items-start justify-between gap-4 pb-3 border-b border-[#1a4d3e]/10">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -174,7 +176,7 @@ export function JuryApproveModal({
               <label className="block text-xs font-bold uppercase tracking-wider text-[#1a4d3e]">
                 {isKeynote ? `Временной слот ключевого доклада (${keynoteMin} минут)` : `Временной слот (регламент: ${talkMin} минут на статью)`}
               </label>
-              <span className="text-[11px] text-[#d4a84b] font-bold font-mono inline-flex items-center gap-1">
+              <span className="text-[11px] text-[#80601a] font-bold font-mono inline-flex items-center gap-1">
                 {isKeynote ? (
                   <>
                     <Star className="size-3 fill-amber-500 text-amber-500 shrink-0" />
@@ -332,11 +334,12 @@ export function JuryFeedbackModal({
   onConfirm,
   isPending,
 }: JuryFeedbackModalProps) {
+  const dialogRef = useDialog(isOpen && !!targetTalk, () => !isPending && onClose());
   if (!isOpen || !targetTalk) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1a4d3e]/40 backdrop-blur-xs p-3 sm:p-4">
-      <div className="bg-white rounded-3xl border border-[#1a4d3e]/20 shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-4 sm:p-7 md:p-8 space-y-5 animate-in fade-in zoom-in-95">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1a4d3e]/40 backdrop-blur-xs p-3 sm:p-4 animate-in fade-in duration-200">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Решение по докладу" className="bg-white rounded-3xl border border-[#1a4d3e]/20 shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-4 sm:p-7 md:p-8 space-y-5 animate-in fade-in zoom-in-95">
         <div className="flex items-start justify-between gap-4 pb-3 border-b border-[#1a4d3e]/10">
           <div>
             <span
@@ -404,7 +407,7 @@ export function JuryFeedbackModal({
           </div>
 
           <div className="space-y-1.5">
-            <span className="text-[11px] font-bold text-[#1a4d3e]/70 uppercase tracking-wider block">
+            <span className="text-[11px] font-bold text-[#1a4d3e]/80 uppercase tracking-wider block">
               Быстрые шаблоны замечаний:
             </span>
             <div className="space-y-1">

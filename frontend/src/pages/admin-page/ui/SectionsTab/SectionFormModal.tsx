@@ -1,3 +1,4 @@
+import { useDialog } from "~shared/lib/useDialog";
 import { X, Save } from "lucide-react";
 import type { SectionFormState } from "../../model/types";
 
@@ -18,14 +19,15 @@ export function SectionFormModal({
   saving,
   error,
 }: SectionFormModalProps) {
+  const dialogRef = useDialog(form.open, onClose);
   if (!form.open) return null;
 
   return (
     <div className="admin-modal-overlay" onClick={onClose}>
-      <div className="admin-modal" onClick={(e) => e.stopPropagation()}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Секция" className="admin-modal" onClick={(e) => e.stopPropagation()}>
         <div className="admin-modal-header">
           <span>{form.mode === "create" ? "Новая секция" : "Редактировать секцию"}</span>
-          <button className="admin-modal-close" onClick={onClose}>
+          <button className="admin-modal-close" aria-label="Закрыть" onClick={onClose}>
             <X className="size-4" />
           </button>
         </div>
@@ -38,7 +40,7 @@ export function SectionFormModal({
               value={form.title}
               onChange={(e) => onChange((f) => ({ ...f, title: e.target.value }))}
               onKeyDown={(e) => e.key === "Enter" && onSave()}
-              autoFocus
+              data-autofocus
             />
           </div>
           <div className="admin-field">
