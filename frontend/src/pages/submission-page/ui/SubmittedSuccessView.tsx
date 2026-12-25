@@ -144,7 +144,7 @@ export function SubmittedSuccessView({
 
             {talk?.keywords && talk.keywords.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
-                <span className="text-[11px] font-semibold text-[#1a4d3e]/70 flex items-center gap-1 mr-1">
+                <span className="text-[11px] font-semibold text-[#1a4d3e]/80 flex items-center gap-1 mr-1">
                   <Tag className="size-3" /> Ключевые слова:
                 </span>
                 {talk.keywords.map((kw, i) => (
@@ -290,7 +290,7 @@ export function SubmittedSuccessView({
             {(user?.role === "jury" || user?.role === "admin") && (
               <Link
                 to={pathKeys.jury}
-                className="flex-1 sm:flex-none text-center px-5 py-2.5 rounded-xl bg-[#d4a84b] hover:bg-[#c4983b] text-xs font-bold text-[#1a4d3e] transition-colors"
+                className="flex-1 sm:flex-none text-center px-5 py-2.5 rounded-xl bg-[#d4a84b] hover:bg-[#c4983b] text-xs font-bold text-[#123528] transition-colors"
               >
                 Кабинет жюри
               </Link>

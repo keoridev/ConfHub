@@ -211,7 +211,7 @@ export function LoginPage() {
                 className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer text-center ${
                   authTab === "login"
                     ? "bg-[#1a4d3e] text-white shadow-xs"
-                    : "text-[#1a4d3e]/70 hover:text-[#1a4d3e] hover:bg-[#1a4d3e]/5"
+                    : "text-[#1a4d3e]/80 hover:text-[#1a4d3e] hover:bg-[#1a4d3e]/5"
                 }`}
               >
                 <LogIn className="size-3.5 sm:size-4 shrink-0" />
@@ -227,7 +227,7 @@ export function LoginPage() {
                 className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer text-center ${
                   authTab === "register"
                     ? "bg-[#1a4d3e] text-white shadow-xs"
-                    : "text-[#1a4d3e]/70 hover:text-[#1a4d3e] hover:bg-[#1a4d3e]/5"
+                    : "text-[#1a4d3e]/80 hover:text-[#1a4d3e] hover:bg-[#1a4d3e]/5"
                 }`}
               >
                 <UserPlus className="size-3.5 sm:size-4 shrink-0" />
@@ -285,14 +285,14 @@ export function LoginPage() {
                         className={`flex flex-col items-center justify-center gap-0.5 px-2 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                           regType === opt.value
                             ? "bg-[#1a4d3e] text-white shadow-xs"
-                            : "text-[#1a4d3e]/70 hover:text-[#1a4d3e] hover:bg-[#1a4d3e]/5"
+                            : "text-[#1a4d3e]/80 hover:text-[#1a4d3e] hover:bg-[#1a4d3e]/5"
                         }`}
                       >
                         <span className="flex items-center gap-1.5">
                           <opt.icon className="size-4 shrink-0" />
                           {opt.label}
                         </span>
-                        <span className={`text-[10px] font-medium ${regType === opt.value ? "text-white/75" : "text-[#1a4d3e]/50"}`}>
+                        <span className={`text-[10px] font-medium ${regType === opt.value ? "text-white/75" : "text-[#1a4d3e]/75"}`}>
                           {opt.hint}
                         </span>
                       </button>
@@ -306,7 +306,7 @@ export function LoginPage() {
                       ФИО докладчика (полностью) <span className="text-danger">*</span>
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/40">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/75">
                         <UserIcon className="size-4" />
                       </div>
                       <input
@@ -325,7 +325,7 @@ export function LoginPage() {
                       Учебное заведение / ВУЗ
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/40">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/75">
                         <School className="size-4" />
                       </div>
                       <input
@@ -346,7 +346,7 @@ export function LoginPage() {
                         Учебная группа <span className="text-danger">*</span>
                       </label>
                       <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/40">
+                        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/75">
                           <GraduationCap className="size-4" />
                         </div>
                         <input
@@ -365,7 +365,7 @@ export function LoginPage() {
                         Должность / учёная степень <span className="text-danger">*</span>
                       </label>
                       <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/40">
+                        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/75">
                           <Briefcase className="size-4" />
                         </div>
                         <input
@@ -385,7 +385,7 @@ export function LoginPage() {
                       Желаемый логин <span className="text-danger">*</span>
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/40">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/75">
                         <UserCheck className="size-4" />
                       </div>
                       <input
@@ -405,7 +405,7 @@ export function LoginPage() {
                     Email для уведомлений
                   </label>
                   <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/40">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/75">
                       <Mail className="size-4" />
                     </div>
                     <input
@@ -424,7 +424,7 @@ export function LoginPage() {
                       Пароль <span className="text-danger">*</span>
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/40">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/75">
                         <Lock className="size-4" />
                       </div>
                       <input
@@ -439,7 +439,8 @@ export function LoginPage() {
                       <button
                         type="button"
                         onClick={() => setRegShowPassword(!regShowPassword)}
-                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#1a4d3e]/50 hover:text-[#1a4d3e] cursor-pointer"
+                    aria-label={regShowPassword ? "Скрыть пароль" : "Показать пароль"}
+                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#1a4d3e]/75 hover:text-[#1a4d3e] cursor-pointer"
                       >
                         {regShowPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                       </button>
@@ -451,7 +452,7 @@ export function LoginPage() {
                       Повтор пароля <span className="text-danger">*</span>
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/40">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/75">
                         <Lock className="size-4" />
                       </div>
                       <input
@@ -488,7 +489,7 @@ export function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setAuthTab("login")}
-                    className="text-xs font-semibold text-[#1a4d3e]/70 hover:text-[#1a4d3e] transition-colors cursor-pointer"
+                    className="text-xs font-semibold text-[#1a4d3e]/80 hover:text-[#1a4d3e] transition-colors cursor-pointer"
                   >
                     Уже зарегистрированы? <span className="underline font-bold">Войти в систему</span>
                   </button>
@@ -507,7 +508,7 @@ export function LoginPage() {
                     Логин <span className="text-danger">*</span>
                   </label>
                   <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/40">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/75">
                       <UserIcon className="size-4" />
                     </div>
                     <input
@@ -531,7 +532,7 @@ export function LoginPage() {
                     Пароль <span className="text-danger">*</span>
                   </label>
                   <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/40">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#1a4d3e]/75">
                       <Lock className="size-4" />
                     </div>
                     <input
@@ -547,7 +548,8 @@ export function LoginPage() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#1a4d3e]/50 hover:text-[#1a4d3e] cursor-pointer"
+                    aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
+                      className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#1a4d3e]/75 hover:text-[#1a4d3e] cursor-pointer"
                     >
                       {showPassword ? (
                         <EyeOff className="size-4" />
@@ -583,7 +585,7 @@ export function LoginPage() {
                       setAuthTab("register");
                       setErrorMessage(null);
                     }}
-                    className="text-xs font-semibold text-[#1a4d3e]/70 hover:text-[#1a4d3e] transition-colors cursor-pointer"
+                    className="text-xs font-semibold text-[#1a4d3e]/80 hover:text-[#1a4d3e] transition-colors cursor-pointer"
                   >
                     Нет аккаунта? <span className="underline font-bold">Зарегистрироваться как докладчик</span>
                   </button>
@@ -594,7 +596,7 @@ export function LoginPage() {
         </div>
       </main>
 
-      <footer className="w-full max-w-6xl mx-auto px-4 py-6 text-center text-xs text-[#1a4d3e]/50">
+      <footer className="w-full max-w-6xl mx-auto px-4 py-6 text-center text-xs text-[#1a4d3e]/75">
         © 2026 Conf-Hub / COMTEHNO — Научно-практическая конференция
       </footer>
     </div>

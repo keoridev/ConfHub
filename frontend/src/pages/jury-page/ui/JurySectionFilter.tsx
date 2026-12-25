@@ -65,7 +65,7 @@ export function JurySectionFilter({
       >
         <Layers className="size-4 text-[#d4a84b] shrink-0" />
         <span className="flex-1 min-w-0">
-          <span className="block text-[10px] font-bold uppercase tracking-wider text-[#1a4d3e]/50">
+          <span className="block text-[10px] font-bold uppercase tracking-wider text-[#1a4d3e]/75">
             Секция
           </span>
           <span className="block text-sm font-bold text-[#1a4d3e] truncate">
@@ -122,14 +122,14 @@ export function JurySectionFilter({
                 </span>
                 <span
                   className={`flex-1 text-sm leading-snug pt-0.5 ${
-                    count > 0 ? "font-semibold text-[#1a4d3e]" : "text-[#1a4d3e]/50"
+                    count > 0 ? "font-semibold text-[#1a4d3e]" : "text-[#1a4d3e]/75"
                   }`}
                 >
                   {sec.title}
                 </span>
                 <span
                   className={`px-2 py-0.5 rounded-full text-xs font-bold shrink-0 ${
-                    count > 0 ? "bg-[#d4a84b]/20 text-[#8a6a1f]" : "bg-[#1a4d3e]/5 text-[#1a4d3e]/40"
+                    count > 0 ? "bg-[#d4a84b]/20 text-[#8a6a1f]" : "bg-[#1a4d3e]/5 text-[#1a4d3e]/75"
                   }`}
                 >
                   {count}

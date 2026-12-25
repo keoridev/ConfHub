@@ -63,7 +63,7 @@ export function SectionCard({
                 : "Аудитории не назначены"}
             </span>
             <span className="text-muted-foreground">•</span>
-            <span className="text-xs text-[#d4a84b] font-bold font-mono">
+            <span className="text-xs text-[#80601a] font-bold font-mono">
               Регламент: {talkMin} мин (ключевой: {keynoteMin} мин)
             </span>
           </div>

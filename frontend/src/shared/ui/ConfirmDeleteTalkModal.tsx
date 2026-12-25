@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useDialog } from "~shared/lib/useDialog";
 import { AlertTriangle, Trash2, X, Loader2 } from "lucide-react";
 
 interface ConfirmDeleteTalkModalProps {
@@ -20,17 +20,8 @@ export function ConfirmDeleteTalkModal({
   onClose,
   onConfirm,
 }: ConfirmDeleteTalkModalProps) {
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !isPending) {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, isPending, onClose]);
 
+  const dialogRef = useDialog(isOpen, () => !isPending && onClose());
   if (!isOpen) return null;
 
   return (
@@ -42,7 +33,7 @@ export function ConfirmDeleteTalkModal({
         }
       }}
     >
-      <div
+      <div ref={dialogRef}
         className="w-full max-w-lg bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-rose-200 space-y-5 animate-in zoom-in-95 duration-200"
         role="dialog"
         aria-modal="true"

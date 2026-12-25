@@ -153,7 +153,7 @@ export function ScheduleTimeline({
                 {/* Right Flow of Talks (Zero overlapping!) */}
                 <div className="flex-1 p-3.5 flex items-center gap-3 overflow-x-auto bg-[#faf8f4]/40">
                   {rTalks.length === 0 ? (
-                    <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground/60 italic pl-2">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground italic pl-2">
                       <Clock className="size-4 text-muted-foreground/40" />
                       <span>В этой аудитории нет запланированных выступлений на выбранный день</span>
                     </div>

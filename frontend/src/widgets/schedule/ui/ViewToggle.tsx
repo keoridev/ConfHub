@@ -14,6 +14,7 @@ export function ViewToggle({ mode, onChange }: ViewToggleProps) {
       <button
         type="button"
         aria-label="Карточки"
+        aria-pressed={mode === "card"}
         onClick={() => onChange("card")}
         className={cn(
           "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200",
@@ -29,6 +30,7 @@ export function ViewToggle({ mode, onChange }: ViewToggleProps) {
       <button
         type="button"
         aria-label="Список"
+        aria-pressed={mode === "list"}
         onClick={() => onChange("list")}
         className={cn(
           "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200",

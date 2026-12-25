@@ -53,7 +53,7 @@ export function CoAuthorsEditor({
                     ФИО соавтора
                   </label>
                   <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#1a4d3e]/40">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#1a4d3e]/75">
                       <UserIcon className="size-3.5" />
                     </div>
                     <input
@@ -71,7 +71,7 @@ export function CoAuthorsEditor({
                     ВУЗ / Университет
                   </label>
                   <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#1a4d3e]/40">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#1a4d3e]/75">
                       <School className="size-3.5" />
                     </div>
                     <input
@@ -89,7 +89,7 @@ export function CoAuthorsEditor({
                     Группа / Класс
                   </label>
                   <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#1a4d3e]/40">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#1a4d3e]/75">
                       <GraduationCap className="size-3.5" />
                     </div>
                     <input

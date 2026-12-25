@@ -183,7 +183,7 @@ export function DonationSlipForm({
                       clear("amount");
                     }}
                     className={`py-2.5 rounded-lg text-sm font-bold tabular-nums cursor-pointer transition-colors ${
-                      sum === v ? "bg-[#d4a84b] text-[#1a4d3e]" : "bg-[#1a4d3e]/7 hover:bg-[#1a4d3e]/14"
+                      sum === v ? "bg-[#d4a84b] text-[#123528]" : "bg-[#1a4d3e]/7 hover:bg-[#1a4d3e]/14"
                     }`}
                   >
                     {new Intl.NumberFormat("ru-RU").format(v)}

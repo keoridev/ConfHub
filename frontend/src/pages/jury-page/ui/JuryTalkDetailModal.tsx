@@ -1,3 +1,4 @@
+import { useDialog } from "~shared/lib/useDialog";
 import { useState } from "react";
 import { fmtTime } from "~entities/talk";
 import { toast } from "sonner";
@@ -67,6 +68,7 @@ export function JuryTalkDetailModal({
     isLoading: boolean;
   };
 
+  const dialogRef = useDialog(isOpen && !!talk, onClose);
   if (!isOpen || !talk) return null;
 
   const sectionTitle = talk.section?.title ?? "Без секции";
@@ -140,7 +142,7 @@ export function JuryTalkDetailModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1a4d3e]/50 backdrop-blur-xs p-3 sm:p-4 animate-in fade-in">
-      <div className="bg-white rounded-3xl border border-[#1a4d3e]/20 shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Заявка на доклад" className="bg-white rounded-3xl border border-[#1a4d3e]/20 shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95">
         {/* Modal Header */}
         <div className="p-5 sm:p-6 border-b border-[#1a4d3e]/10 bg-gradient-to-r from-[#fbfaf7] to-white flex items-start justify-between gap-4 shrink-0">
           <div className="space-y-1.5 min-w-0">
@@ -332,7 +334,7 @@ export function JuryTalkDetailModal({
                 <Sparkles className="size-4 text-[#d4a84b]" />
                 Результаты предварительной AI-экспертизы:
               </h4>
-              <span className="text-[11px] font-semibold text-[#1a4d3e]/70 bg-[#1a4d3e]/5 border border-[#1a4d3e]/10 px-2.5 py-0.5 rounded-full">
+              <span className="text-[11px] font-semibold text-[#1a4d3e]/80 bg-[#1a4d3e]/5 border border-[#1a4d3e]/10 px-2.5 py-0.5 rounded-full">
                 Экспресс-анализ ConfHub
               </span>
             </div>

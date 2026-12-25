@@ -97,7 +97,7 @@ export function AppNavigation() {
                 <span className="text-sm sm:text-base font-bold text-[#1a4d3e] tracking-tight leading-none group-hover:text-[#1a4d3e]/80 transition-colors">
                   Conf-Hub
                 </span>
-                <span className="text-[9px] sm:text-[10px] font-bold text-[#d4a84b] bg-[#d4a84b]/15 px-1 py-0.2 rounded leading-tight">
+                <span className="text-[9px] sm:text-[10px] font-bold text-[#80601a] bg-[#d4a84b]/15 px-1 py-0.2 rounded leading-tight">
                   МУИТ • 2026
                 </span>
               </div>
@@ -161,6 +161,7 @@ export function AppNavigation() {
                 <button
                   type="button"
                   onClick={() => setIsLogoutModalOpen(true)}
+                  aria-label="Выйти из аккаунта"
                   className="p-1 sm:p-1.5 rounded-lg text-muted-foreground hover:text-danger hover:bg-danger/10 transition-colors cursor-pointer"
                   title="Выйти из аккаунта"
                 >
@@ -233,7 +234,7 @@ export function AppNavigation() {
               )}
 
               <div className="space-y-1">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#1a4d3e]/60 px-2 mb-1">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#1a4d3e]/80 px-2 mb-1">
                   Навигация
                 </p>
                 {links.map((l) => (
@@ -256,7 +257,7 @@ export function AppNavigation() {
                           <div
                             className={cn(
                               "size-8 rounded-lg flex items-center justify-center",
-                              isActive ? "bg-white/15 text-[#d4a84b]" : "bg-[#1a4d3e]/10 text-[#1a4d3e]"
+                              isActive ? "bg-white/15 text-[#80601a]" : "bg-[#1a4d3e]/10 text-[#1a4d3e]"
                             )}
                           >
                             <l.icon className="size-4" />

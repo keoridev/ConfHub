@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import {
   createBrowserRouter,
   RouterProvider,
@@ -14,10 +15,15 @@ import { OfferPage } from "~pages/support-page/ui/legal/OfferPage";
 import { PrivacyPage } from "~pages/support-page/ui/legal/PrivacyPage";
 import { ReportPage } from "~pages/support-page/ui/ReportPage";
 import { TalkPage } from "~pages/talk-page";
-import { JuryPage } from "~pages/jury-page";
-import { AdminPage } from "~pages/admin-page";
+import { NotFoundPage } from "~pages/not-found-page";
 import { pathKeys } from "~shared/lib";
 import { RoleGuard } from "./RoleGuard";
+
+// Visitors never open these two, so their code is loaded only on demand
+const JuryPage = lazy(() => import("~pages/jury-page").then((m) => ({ default: m.JuryPage })));
+const AdminPage = lazy(() => import("~pages/admin-page").then((m) => ({ default: m.AdminPage })));
+
+const loading = <p role="status" className="py-24 text-center text-[#1a4d3e]">Загрузка…</p>;
 
 const router = createBrowserRouter([
   {
@@ -110,7 +116,9 @@ const router = createBrowserRouter([
         path: pathKeys.jury,
         element: (
           <RoleGuard allowedRoles={["jury", "guest"]}>
-            <JuryPage />
+            <Suspense fallback={loading}>
+              <JuryPage />
+            </Suspense>
           </RoleGuard>
         ),
       },
@@ -118,10 +126,13 @@ const router = createBrowserRouter([
         path: pathKeys.admin,
         element: (
           <RoleGuard allowedRoles={["admin"]}>
-            <AdminPage />
+            <Suspense fallback={loading}>
+              <AdminPage />
+            </Suspense>
           </RoleGuard>
         ),
       },
+      { path: "*", element: <NotFoundPage /> },
     ],
   },
 ]);

@@ -1,3 +1,4 @@
+import { roomLabel } from "~shared/lib/roomLabel";
 import { formatBishkekTime } from "~shared/lib/bishkekTime";
 import { useState, useEffect, useMemo } from "react";
 import {
@@ -115,14 +116,14 @@ export function ProgramPage() {
           <h1 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-white">
             Программа конференции и каталог докладов
           </h1>
-          <p className="text-xs sm:text-sm text-white/80 max-w-2xl leading-relaxed">
+          <p className="hidden sm:block text-sm text-white/80 max-w-2xl leading-relaxed">
             XVIII Международная научно-практическая конференция-конкурс научных
             докладов «Инновационные технологии и передовые решения». Расписание
             секционных защит и поиск материалов.
           </p>
         </div>
 
-        <div className="relative z-10 pt-2 flex flex-wrap items-center gap-3 text-xs">
+        <div className="relative z-10 hidden sm:flex pt-2 flex-wrap items-center gap-3 text-xs">
           <div className="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 flex items-center gap-2 font-medium">
             <BookOpen className="size-3.5 text-[#d4a84b]" />
             <span>
@@ -133,7 +134,7 @@ export function ProgramPage() {
           <div className="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 flex items-center gap-2 font-medium">
             <span>
               Аудиторий/залов:{" "}
-              <strong className="text-white">{halls.length || 3}</strong>
+              <strong className="text-white">{halls.length}</strong>
             </span>
           </div>
         </div>
@@ -142,7 +143,7 @@ export function ProgramPage() {
       {/* Live & Upcoming Talk Highlights */}
       {(currentTalk || nextTalk) && (
         <div className="space-y-3">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#d4a84b]">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#80601a]">
             <Sparkles className="size-3.5" />
             <span>Прямой эфир и ближайшие выступления</span>
           </div>
@@ -188,7 +189,8 @@ export function ProgramPage() {
                 <Search className="size-4 text-[#1a4d3e]/50" />
               </InputGroup.Prefix>
               <Input
-                placeholder="Поиск по теме статьи, автору, ВУЗу или ключевым словам..."
+                placeholder="Тема, автор, вуз или ключевое слово"
+                aria-label="Поиск докладов"
                 value={f.search}
                 onChange={(e) => f.setSearch(e.target.value)}
                 className="w-full bg-[#f5f3ed]/60 border border-[#1a4d3e]/15 hover:border-[#1a4d3e]/30 focus-within:border-[#1a4d3e] focus-within:ring-2 focus-within:ring-[#1a4d3e]/10 transition-all rounded-xl h-11 text-xs sm:text-sm text-[#1a4d3e] placeholder:text-muted-foreground/60 font-medium"
@@ -214,8 +216,8 @@ export function ProgramPage() {
                     Все залы
                   </ListBox.Item>
                   {halls.map((h) => (
-                    <ListBox.Item key={h} id={String(h)} textValue={`Зал ${h}`}>
-                      Зал {h}
+                    <ListBox.Item key={h} id={String(h)} textValue={roomLabel(h)}>
+                      {roomLabel(h)}
                     </ListBox.Item>
                   ))}
                 </ListBox>
@@ -246,7 +248,7 @@ export function ProgramPage() {
               </span>
             </button>
 
-            {sections.map((s) => {
+            {sections.filter((s) => talkCountBySection.has(s.id)).map((s) => {
               const count = talkCountBySection.get(s.id) || 0;
               const isSelected = String(f.sectionId) === String(s.id);
               return (

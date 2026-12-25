@@ -54,14 +54,12 @@ export function ScheduleList({
           : "grid grid-cols-1 md:grid-cols-2 gap-6"
       }
     >
-      {talks.map((talk, index) => {
+      {talks.map((talk) => {
         const secId = talk.sectionId ?? talk.section?.id;
         const section = sections.find((s) => s.id === secId) || talk.section;
         return (
           <div
             key={talk.id}
-            className="animate-slide-up"
-            style={{ animationDelay: `${index * 0.05}s` }}
           >
             <ScheduleCard
               talk={talk}
